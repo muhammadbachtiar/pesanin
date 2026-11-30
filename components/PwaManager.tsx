@@ -112,7 +112,10 @@ export function PwaManager() {
     if (!linkEl) {
       linkEl = document.createElement("link");
       linkEl.rel = "manifest";
+      linkEl.crossOrigin = "use-credentials";
       document.head.appendChild(linkEl);
+    } else if (linkEl.crossOrigin !== "use-credentials") {
+      linkEl.crossOrigin = "use-credentials";
     }
     if (linkEl.getAttribute("href") !== targetHref) {
       linkEl.setAttribute("href", targetHref);

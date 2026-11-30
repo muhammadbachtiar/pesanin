@@ -39,15 +39,26 @@ export async function getServerProfile(): Promise<Profile | null> {
         const { data: { user }, error } = await sb.auth.getUser();
         if (error || !user) return null;
 
+        // 1. Coba baca melalui admin client (bypass RLS)
         const admin = createSupabaseAdminClient();
-        const { data } = await admin
+        const { data: adminProfile } = await admin
             .from("profiles")
             .select("*")
             .eq("user_id", user.id)
             .eq("is_active", true)
-            .single();
+            .maybeSingle();
 
-        return (data as Profile) ?? null;
+        if (adminProfile) return adminProfile as Profile;
+
+        // 2. Fallback: baca menggunakan authenticated server client (via RLS policy self_read_profile)
+        const { data: selfProfile } = await sb
+            .from("profiles")
+            .select("*")
+            .eq("user_id", user.id)
+            .eq("is_active", true)
+            .maybeSingle();
+
+        return (selfProfile as Profile) ?? null;
     } catch {
         return null;
     }

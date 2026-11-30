@@ -1,17 +1,18 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { getSupabaseUrl, getSupabaseServiceRoleKey } from "@/lib/env";
 import { dedupeInFlight } from "@/lib/idempotency";
 import type { Category, Product, ProductVariantGroup } from "@/types";
 
 let _serverAdminClient: SupabaseClient | null = null;
 function getWriteDb(): SupabaseClient {
-    if (typeof window === "undefined" && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const srvUrl = getSupabaseUrl();
+    const srvKey = getSupabaseServiceRoleKey();
+    if (typeof window === "undefined" && srvUrl && srvKey) {
         if (!_serverAdminClient) {
-            _serverAdminClient = createClient(
-                process.env.NEXT_PUBLIC_SUPABASE_URL,
-                process.env.SUPABASE_SERVICE_ROLE_KEY,
-                { auth: { autoRefreshToken: false, persistSession: false } }
-            );
+            _serverAdminClient = createClient(srvUrl, srvKey, {
+                auth: { autoRefreshToken: false, persistSession: false },
+            });
         }
         return _serverAdminClient;
     }
