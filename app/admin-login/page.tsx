@@ -67,47 +67,47 @@ export default function AdminLoginPage() {
 
   if (checking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#05050a]">
-        <div className="w-10 h-10 border-4 border-violet-500 border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
+        <div className="w-10 h-10 border-4 border-[#0F172A] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#05050a] flex items-center justify-center p-6 font-sans">
-      <div className="pointer-events-none absolute top-[-25%] left-[-10%] w-[70%] h-[70%] rounded-full bg-violet-700/20 blur-[140px]" />
-      <div className="pointer-events-none absolute bottom-[-20%] right-[-10%] w-[55%] h-[55%] rounded-full bg-indigo-600/15 blur-[120px]" />
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#1f2937_1px,transparent_1px),linear-gradient(to_bottom,#1f2937_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] [mask-image:radial-gradient(ellipse_60%_60%_at_50%_40%,#000_60%,transparent_100%)] opacity-20" />
+    <main className="theme-admin relative min-h-screen overflow-hidden bg-[#F8FAFC] flex items-center justify-center p-6">
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#E2E8F0_1px,transparent_1px),linear-gradient(to_bottom,#E2E8F0_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] [mask-image:radial-gradient(ellipse_60%_60%_at_50%_40%,#000_55%,transparent_100%)] opacity-45" />
 
       <motion.div
-        initial={{ opacity: 0, y: 24, scale: 0.98 }}
+        initial={{ opacity: 0, y: 20, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: "spring", stiffness: 120, damping: 18 }}
         className="relative w-full max-w-md"
       >
         <div className="flex flex-col items-center text-center mb-7">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-2xl shadow-violet-500/30 ring-4 ring-white/5">
-            <SafetyCertificateOutlined className="text-white text-3xl" />
+          <div className="w-14 h-14 rounded-[8px] bg-[#0F172A] flex items-center justify-center shadow-admin-md">
+            <SafetyCertificateOutlined className="text-white text-2xl" />
           </div>
-          <span className="mt-5 inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-violet-300 bg-violet-500/10 border border-violet-500/20 px-3 py-1 rounded-full">
+          <span className="mt-4 chip-admin inline-flex items-center gap-1.5 bg-[#059669]/10 text-[#059669] border border-[#059669]/25 px-3 py-1">
             Platform Control
           </span>
-          <h1 className="mt-3 text-3xl font-extrabold text-white tracking-tight">Admin Pesanin</h1>
-          <p className="text-sm text-gray-400 mt-1.5 max-w-xs">
+          <h1 className="mt-3 text-3xl font-headline font-bold text-[#0F172A] tracking-tight">
+            Admin Pesanin
+          </h1>
+          <p className="text-sm text-[#64748B] mt-1.5 max-w-xs">
             Akses khusus pengelola platform: tenant, billing, dan konfigurasi sistem.
           </p>
         </div>
 
         <form
           onSubmit={handleLogin}
-          className="rounded-3xl bg-white/[0.04] border border-white/10 backdrop-blur-xl shadow-2xl p-6 space-y-5"
+          className="rounded-[12px] bg-white border border-[#E2E8F0] shadow-admin-lg p-6 sm:p-7 space-y-5"
         >
           <div className="space-y-1.5">
-            <label htmlFor="admin-login-email" className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
+            <label htmlFor="admin-login-email" className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">
               Email Super Admin
             </label>
-            <div className="relative">
-              <MailOutlined className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 text-sm" />
+            <div className="relative group">
+              <MailOutlined className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] group-focus-within:text-[#0F172A] text-sm transition-colors" />
               <input
                 id="admin-login-email"
                 type="email"
@@ -116,17 +116,17 @@ export default function AdminLoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@pesanin.id"
-                className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 text-sm font-medium outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-500/20 transition-all"
+                className="w-full h-[42px] pl-10 pr-4 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] placeholder-[#94A3B8] text-sm font-medium outline-none focus:bg-white focus:border-[#0F172A] focus:ring-2 focus:ring-[#0F172A]/10 transition-all"
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="admin-login-password" className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
+            <label htmlFor="admin-login-password" className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">
               Password
             </label>
-            <div className="relative">
-              <LockOutlined className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 text-sm" />
+            <div className="relative group">
+              <LockOutlined className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] group-focus-within:text-[#0F172A] text-sm transition-colors" />
               <input
                 id="admin-login-password"
                 type={showPassword ? "text" : "password"}
@@ -135,12 +135,12 @@ export default function AdminLoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-10 pr-11 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 text-sm font-medium outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-500/20 transition-all"
+                className="w-full h-[42px] pl-10 pr-11 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] placeholder-[#94A3B8] text-sm font-medium outline-none focus:bg-white focus:border-[#0F172A] focus:ring-2 focus:ring-[#0F172A]/10 transition-all"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((s) => !s)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors cursor-pointer"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
                 aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
               >
                 {showPassword ? <EyeInvisibleOutlined /> : <EyeOutlined />}
@@ -155,7 +155,7 @@ export default function AdminLoginPage() {
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
-                className="text-xs font-semibold text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl py-2.5 px-3"
+                className="text-xs font-semibold text-[#EF4444] bg-red-50 border border-red-200 rounded-[8px] py-2.5 px-3"
               >
                 ⚠️ {error}
               </motion.p>
@@ -167,7 +167,7 @@ export default function AdminLoginPage() {
             type="submit"
             disabled={loading}
             whileTap={{ scale: 0.98 }}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-sm font-bold shadow-lg shadow-violet-500/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full h-[46px] flex items-center justify-center gap-2 rounded-[8px] bg-[#0F172A] hover:bg-[#020617] text-white text-sm font-semibold shadow-admin-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? (
               "Memverifikasi..."
@@ -180,10 +180,10 @@ export default function AdminLoginPage() {
         </form>
 
         <div className="mt-6 text-center space-y-2">
-          <Link href="/login" className="text-xs text-gray-500 hover:text-gray-300 transition-colors">
+          <Link href="/login" className="text-xs font-medium text-[#64748B] hover:text-[#059669] transition-colors">
             Staf atau pemilik outlet? Masuk di sini →
           </Link>
-          <p className="text-[10px] text-gray-600">Pesanin F&amp;B Platform © 2026</p>
+          <p className="text-[11px] text-[#94A3B8]">Pesanin F&amp;B Platform © 2026</p>
         </div>
       </motion.div>
     </main>

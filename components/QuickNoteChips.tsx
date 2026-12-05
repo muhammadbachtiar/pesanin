@@ -73,12 +73,11 @@ export function QuickNoteChips({
         // Cegah input kehilangan fokus saat pengguna mengetuk tab atau chip
         e.preventDefault();
       }}
-      className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-2 shadow-xs space-y-1.5"
+      className="rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 shadow-pos-sm space-y-2"
     >
       {/* Header Bar: Segmented Category Tabs + Tombol Selesai */}
-      <div className="flex items-center justify-between gap-1.5 border-b border-indigo-100/80 pb-1.5">
+      <div className="flex items-center justify-between gap-1.5 border-b border-[#E2E8F0] pb-1.5">
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-          <span className="text-[10px] font-extrabold text-indigo-500 px-1 flex-shrink-0"></span>
           {groups.map((g) => {
             const isTabActive = g.id === activeGroup.id;
             const hasPickedInGroup = g.options.some((opt) => isQuickNoteActive(value, opt));
@@ -87,17 +86,17 @@ export function QuickNoteChips({
                 key={g.id}
                 type="button"
                 onClick={() => setActiveGroupId(g.id)}
-                className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold transition-all flex items-center gap-1 flex-shrink-0 cursor-pointer ${
+                className={`px-2.5 py-0.5 rounded-full text-[10px] font-display font-semibold transition-all flex items-center gap-1 flex-shrink-0 cursor-pointer active:scale-95 ${
                   isTabActive
-                    ? "bg-white text-gray-900 shadow-2xs border border-gray-200/80"
-                    : "text-gray-500 hover:text-gray-800 hover:bg-white/50"
+                    ? "bg-white text-[#0F172A] shadow-xs border border-[#E2E8F0]"
+                    : "text-[#64748B] hover:text-[#0F172A] hover:bg-white/60"
                 }`}
               >
                 <span>{g.label}</span>
                 {hasPickedInGroup && (
                   <span
                     className="w-1.5 h-1.5 rounded-full"
-                    style={{ background: "var(--tenant-primary, #4f46e5)" }}
+                    style={{ background: "var(--tenant-primary, #16A34A)" }}
                   />
                 )}
               </button>
@@ -110,7 +109,7 @@ export function QuickNoteChips({
             <button
               type="button"
               onClick={() => onChange("")}
-              className="text-[10px] font-bold text-rose-500 hover:text-rose-700 px-1.5 py-0.5 rounded hover:bg-rose-50 cursor-pointer"
+              className="text-[10px] font-semibold text-[#EF4444] hover:text-red-700 px-2 py-0.5 rounded-full hover:bg-[#FEE2E2] cursor-pointer transition-colors"
             >
               Reset
             </button>
@@ -119,7 +118,8 @@ export function QuickNoteChips({
             <button
               type="button"
               onClick={onClose}
-              className="text-[10px] font-extrabold text-indigo-600 bg-white hover:bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md cursor-pointer"
+              className="text-[10px] font-semibold text-white px-2.5 py-0.5 rounded-full cursor-pointer transition-all active:scale-95"
+              style={{ background: "var(--tenant-primary, #16A34A)" }}
             >
               Selesai ✓
             </button>
@@ -138,13 +138,13 @@ export function QuickNoteChips({
               aria-pressed={active}
               onClick={() => handleSelectOption(opt)}
               className={`${
-                isLg ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[11px]"
-              } rounded-lg font-bold border transition-all active:scale-95 cursor-pointer select-none ${
+                isLg ? "px-3 py-1 text-xs" : "px-2.5 py-0.5 text-[11px]"
+              } rounded-full font-semibold border transition-all active:scale-95 cursor-pointer select-none ${
                 active
                   ? "text-white border-transparent shadow-2xs"
-                  : "bg-white text-gray-700 border-gray-200/90 hover:border-gray-400"
+                  : "bg-white text-[#0F172A] border-[#E2E8F0] hover:border-slate-400"
               }`}
-              style={active ? { background: "var(--tenant-primary, #4f46e5)" } : undefined}
+              style={active ? { background: "var(--tenant-primary, #16A34A)" } : undefined}
             >
               {active ? "✓ " : "+ "}
               {opt}
@@ -250,7 +250,7 @@ export function QuickNoteInput({
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
             rows={2}
-            className="w-full p-2.5 pr-20 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-[var(--tenant-primary)] text-sm transition-colors"
+            className="w-full p-2.5 pr-20 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[12px] outline-none focus:bg-white focus:border-[var(--tenant-primary)] text-sm text-[#0F172A] transition-colors"
           />
         ) : (
           <input
@@ -260,10 +260,10 @@ export function QuickNoteInput({
             onFocus={handleFocus}
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
-            className={`w-full pr-20 bg-gray-50 border rounded-xl outline-none focus:bg-white transition-colors placeholder-gray-400 ${
+            className={`w-full pr-20 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[12px] outline-none focus:bg-white focus:border-[var(--tenant-primary)] transition-colors text-[#0F172A] placeholder-[#94A3B8] ${
               isLg
-                ? "text-sm px-3 py-2 border-gray-200 focus:border-[var(--tenant-primary)]"
-                : "text-xs px-2.5 py-1.5 border-gray-200 focus:border-indigo-500 font-medium"
+                ? "text-sm px-3.5 h-[42px]"
+                : "text-xs px-3 h-[34px] font-medium"
             }`}
           />
         )}
@@ -273,17 +273,23 @@ export function QuickNoteInput({
           <button
             type="button"
             onClick={() => setIsOpen((prev) => !prev)}
+            style={
+              isOpen
+                ? { background: "var(--tenant-primary, #16A34A)" }
+                : activeChipCount > 0
+                ? { borderColor: "var(--tenant-primary, #16A34A)", color: "var(--tenant-primary, #16A34A)" }
+                : undefined
+            }
             className={`absolute right-1.5 ${
               multiline ? "top-2" : "top-1/2 -translate-y-1/2"
-            } px-2 py-0.5 rounded-lg text-[10px] font-extrabold flex items-center gap-1 transition-all cursor-pointer select-none ${
+            } px-2.5 py-0.5 rounded-full text-[10px] font-display font-semibold flex items-center gap-1 transition-all active:scale-95 cursor-pointer select-none ${
               isOpen
-                ? "bg-indigo-600 text-white shadow-2xs"
+                ? "text-white shadow-2xs"
                 : activeChipCount > 0
-                ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
-                : "bg-white/90 text-gray-500 border border-gray-200 hover:border-gray-300 hover:text-gray-800"
+                ? "bg-white border"
+                : "bg-white text-[#64748B] border border-[#E2E8F0] hover:border-slate-400 hover:text-[#0F172A]"
             }`}
           >
-            <span></span>
             <span>{isOpen ? "Tutup" : activeChipCount > 0 ? `${activeChipCount} Opsi` : "Opsi"}</span>
           </button>
         )}

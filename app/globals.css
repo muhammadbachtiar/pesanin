@@ -1,18 +1,41 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --color-primary: #6366f1;
-  --color-primary-hover: #4f46e5;
-  --color-secondary: #a5b4fc;
+  --font-sans: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
+  --font-headline: var(--font-jakarta), var(--font-dm-sans), system-ui, sans-serif;
+  --font-display: var(--font-poppins), var(--font-dm-sans), system-ui, sans-serif;
+  --font-mono: var(--font-fira-code), ui-monospace, SFMono-Regular, monospace;
+
+  /* Tema 1: Executive Back-Office Tokens */
+  --color-admin-navy: #0F172A;
+  --color-admin-navy-hover: #020617;
+  --color-admin-slate: #64748B;
+  --color-admin-sage: #059669;
+  --color-admin-bg: #F8FAFC;
+  --color-admin-surface: #FFFFFF;
+  --color-admin-border: #E2E8F0;
+
+  /* Tema 2: Fintech POS & Kiosk Tokens */
+  --color-pos-pay: #16A34A;
+  --color-pos-pay-hover: #15803D;
+  --color-pos-emerald: #059669;
+  --color-pos-promo: #EA580C;
+  --color-pos-promo-red: #DC2626;
+  --color-pos-bg: #F8FAFC;
+  --color-pos-divider: #F5F5F5;
+
+  --color-primary: #0F172A;
+  --color-primary-hover: #020617;
+  --color-secondary: #64748B;
   --color-surface: #ffffff;
   --color-surface-2: #f8fafc;
   --color-border: #e2e8f0;
   --color-text: #0f172a;
   --color-text-muted: #64748b;
   --color-success: #22c55e;
-  --color-warning: #f59e0b;
+  --color-warning: #eab308;
   --color-danger: #ef4444;
+  --color-info: #0ea5e9;
   --color-dark-bg: #0f172a;
   --color-dark-surface: #1e293b;
   --color-dark-border: #334155;
@@ -21,9 +44,101 @@
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
   --radius-2xl: 1.25rem;
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.04);
+  --shadow-md: 0 4px 12px rgb(15 23 42 / 0.07);
+  --shadow-lg: 0 12px 24px rgb(15 23 42 / 0.1);
+}
+
+/* ═══ Dual-Theme Utility Classes ═══ */
+.theme-admin {
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+  color: #0F172A;
+}
+
+.theme-pos {
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+}
+
+.font-headline {
+  font-family: var(--font-jakarta), var(--font-dm-sans), system-ui, sans-serif;
+}
+
+.font-display {
+  font-family: var(--font-poppins), var(--font-dm-sans), system-ui, sans-serif;
+}
+
+.font-mono-num {
+  font-family: var(--font-fira-code), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Diffused Navy Shadows (Tema 1) */
+.shadow-admin-sm {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.shadow-admin-md {
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.shadow-admin-lg {
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+}
+
+/* Tactile Material Shadows (Tema 2) */
+.shadow-pos-sm {
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+.shadow-pos-md {
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.09);
+}
+.shadow-pos-lg {
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+}
+
+/* Tema 1 Formal Status Chips (4px radius, 12px, weight 500, uppercase) */
+.chip-admin {
+  border-radius: 4px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Tema 2 Semantic Status Pill Chips */
+.chip-pos-paid {
+  background-color: #DCFCE7;
+  color: #16A34A;
+  border-radius: 9999px;
+}
+.chip-pos-pending {
+  background-color: #FEF3C7;
+  color: #D97706;
+  border-radius: 9999px;
+}
+.chip-pos-cooking {
+  background-color: #DBEAFE;
+  color: #2563EB;
+  border-radius: 9999px;
+}
+.chip-pos-cancelled {
+  background-color: #FEE2E2;
+  color: #EF4444;
+  border-radius: 9999px;
+}
+
+/* Tema 2 Fintech Payment Pill CTA */
+.btn-pos-pay {
+  background-color: #16A34A;
+  color: #FFFFFF;
+  border-radius: 9999px;
+  font-weight: 700;
+  transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.28);
+}
+.btn-pos-pay:hover:not(:disabled) {
+  background-color: #15803D;
+}
+.btn-pos-pay:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 :root {

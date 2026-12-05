@@ -1,10 +1,30 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Plus_Jakarta_Sans, Poppins, DM_Sans, Fira_Code } from "next/font/google";
 import { PwaManager } from "@/components/PwaManager";
 import { getSupabaseUrl, getSupabaseAnonKey } from "@/lib/env";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
+  display: "swap",
+});
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-poppins",
+  display: "swap",
+});
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  variable: "--font-dm-sans",
+  display: "swap",
+});
+const firaCode = Fira_Code({
+  subsets: ["latin"],
+  variable: "--font-fira-code",
+  display: "swap",
+});
 
 export const viewport: Viewport = {
   themeColor: "#4f46e5",
@@ -44,7 +64,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   });
 
   return (
-    <html lang="id">
+    <html
+      lang="id"
+      className={`${jakarta.variable} ${poppins.variable} ${dmSans.variable} ${firaCode.variable}`}
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -52,7 +75,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className={`${inter.variable} font-sans antialiased`}>
+      <body className="font-sans antialiased bg-[#F8FAFC] text-[#0F172A]">
         {children}
         <PwaManager />
       </body>

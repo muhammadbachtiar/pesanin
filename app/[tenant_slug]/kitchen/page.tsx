@@ -379,39 +379,41 @@ export default function KitchenPage({ params }: { params: Promise<{ tenant_slug:
           fontFamily: "Inter, sans-serif",
         }}
       >
-        {/* Header */}
+        {/* Header (Tema 2 Operational Ticket Variant) */}
         <header
           className="px-4 sm:px-6 py-4 border-b flex flex-wrap items-center justify-between gap-4"
-          style={{ borderColor: "var(--color-dark-border, #334155)", background: "#1e293b" }}
+          style={{ borderColor: "#334155", background: "#1E293B" }}
         >
           <div>
-            <h1 className="font-bold text-xl leading-none text-white">{tenant.name}</h1>
-            <p className="text-xs sm:text-sm mt-1" style={{ color: "#94a3b8" }}>
-              Layar Dapur — <span className="font-bold text-white">{orders.length}</span> pesanan aktif
+            <h1 className="font-display font-bold text-xl leading-none text-white">{tenant.name}</h1>
+            <p className="text-xs sm:text-sm mt-1 text-[#94A3B8]">
+              Layar Dapur — <span className="font-mono-num font-bold text-white">{orders.length}</span> pesanan aktif
             </p>
           </div>
 
-        {/* View Mode Toggle Switch */}
-        <div className="flex items-center bg-slate-900/80 p-1 rounded-xl border border-slate-700">
+        {/* View Mode Toggle Switch (Pill Segmented — Tema 2) */}
+        <div className="flex items-center bg-[#0F172A] p-1 rounded-full border border-[#334155]">
           <button
             onClick={() => setViewMode("order")}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
+            className={`px-4 py-1.5 rounded-full font-display text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
               viewMode === "order"
-                ? "bg-indigo-600 text-white shadow-md ring-2 ring-indigo-500/20"
-                : "text-slate-400 hover:text-white"
+                ? "text-white shadow-pos-sm"
+                : "text-[#94A3B8] hover:text-white"
             }`}
+            style={viewMode === "order" ? { background: "var(--tenant-primary)" } : undefined}
           >
-            <span>📋</span> Mode Pesanan ({orders.length})
+            <span>📋</span> Mode Pesanan (<span className="font-mono-num">{orders.length}</span>)
           </button>
           <button
             onClick={() => setViewMode("menu")}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
+            className={`px-4 py-1.5 rounded-full font-display text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
               viewMode === "menu"
-                ? "bg-indigo-600 text-white shadow-md ring-2 ring-indigo-500/20"
-                : "text-slate-400 hover:text-white"
+                ? "text-white shadow-pos-sm"
+                : "text-[#94A3B8] hover:text-white"
             }`}
+            style={viewMode === "menu" ? { background: "var(--tenant-primary)" } : undefined}
           >
-            <span>🍳</span> Mode Menu Batch ({menuGroups.length})
+            <span>🍳</span> Mode Menu Batch (<span className="font-mono-num">{menuGroups.length}</span>)
           </button>
         </div>
 
@@ -446,7 +448,7 @@ export default function KitchenPage({ params }: { params: Promise<{ tenant_slug:
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.2 } }}
-                    className="kitchen-card p-4 flex flex-col justify-between gap-3 rounded-2xl border bg-slate-800/90 border-slate-700 shadow-lg"
+                    className="kitchen-card p-4 flex flex-col justify-between gap-3 rounded-[12px] border bg-slate-800/95 border-slate-700 shadow-lg"
                   >
                     <div className="space-y-3">
                       {/* Card Header */}
@@ -454,7 +456,7 @@ export default function KitchenPage({ params }: { params: Promise<{ tenant_slug:
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
                             <span
-                              className="text-3xl font-black leading-none"
+                              className="font-mono-num text-3xl font-bold leading-none"
                               style={{ color: "#38bdf8" }}
                             >
                               #{order.queue_number}
@@ -462,7 +464,7 @@ export default function KitchenPage({ params }: { params: Promise<{ tenant_slug:
                             {(() => {
                               const { customerName } = parseCustomerNotes(order.customer_notes, order.customer_name);
                               return customerName ? (
-                                <span className="text-xs font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
                                   👤 {customerName}
                                 </span>
                               ) : null;
@@ -470,7 +472,7 @@ export default function KitchenPage({ params }: { params: Promise<{ tenant_slug:
                           </div>
                           {order.table_number && (
                             <p
-                              className="mt-1.5 text-xs font-bold px-2 py-0.5 rounded w-fit border"
+                              className="font-mono-num mt-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full w-fit border"
                               style={{
                                 background: "rgba(59, 130, 246, 0.15)",
                                 color: "#60a5fa",
@@ -483,18 +485,17 @@ export default function KitchenPage({ params }: { params: Promise<{ tenant_slug:
                         </div>
                         <div className="flex flex-col items-end gap-1">
                           <span
-                            className="text-xs px-2.5 py-1 rounded-full font-semibold"
-                            style={{ background: "#1e3a5f", color: "#93c5fd" }}
+                            className="text-xs px-2.5 py-0.5 rounded-full font-display font-semibold bg-[#DBEAFE] text-[#2563EB]"
                           >
                             {order.order_type === "dine_in" ? "Dine-in" : "Takeaway"}
                           </span>
-                          <span className="text-[10px] text-slate-400 font-semibold">
+                          <span className="font-mono-num text-[11px] text-slate-300 font-semibold">
                             {completedItemCount}/{totalItemCount} Selesai
                           </span>
                         </div>
                       </div>
 
-                      {/* Items List with Checklist */}
+                      {/* Items List with Checklist (Tema 2: 20px×20px, 6px radius) */}
                       <div className="space-y-2">
                         {order.items && order.items.length > 0 ? (
                           order.items.map((item, i) => {
@@ -505,7 +506,7 @@ export default function KitchenPage({ params }: { params: Promise<{ tenant_slug:
                               <div
                                 key={i}
                                 onClick={() => toggleItemComplete(order, itemKey)}
-                                className={`p-2.5 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 ${
+                                className={`p-2.5 rounded-[12px] border transition-all cursor-pointer flex items-start gap-2.5 ${
                                   isItemChecked
                                     ? "bg-emerald-950/40 border-emerald-700/50 text-slate-400"
                                     : "bg-slate-700/40 border-slate-600/60 text-slate-100 hover:bg-slate-700/70"
@@ -515,15 +516,15 @@ export default function KitchenPage({ params }: { params: Promise<{ tenant_slug:
                                   type="checkbox"
                                   checked={isItemChecked}
                                   onChange={() => {}} // handled by parent onClick
-                                  className="mt-0.5 w-4 h-4 rounded text-emerald-500 focus:ring-emerald-500 bg-slate-800 border-slate-500 cursor-pointer"
+                                  className="mt-0.5 w-5 h-5 rounded-[6px] accent-[#16A34A] bg-slate-800 border-slate-500 cursor-pointer flex-shrink-0"
                                 />
                                 <div className="flex-1 min-w-0">
                                   <p
-                                    className={`font-semibold text-sm leading-snug ${
+                                    className={`font-display font-semibold text-sm leading-snug ${
                                       isItemChecked ? "line-through text-emerald-400/80" : ""
                                     }`}
                                   >
-                                    <span className="font-bold text-indigo-400 mr-1">
+                                    <span className="font-mono-num font-bold text-sky-400 mr-1.5">
                                       {item.quantity}×
                                     </span>
                                     {item.product_name_snapshot}
@@ -535,7 +536,7 @@ export default function KitchenPage({ params }: { params: Promise<{ tenant_slug:
                                   ))}
                                   {item.notes && (
                                     <p
-                                      className="text-xs mt-1 px-2 py-0.5 rounded w-fit"
+                                      className="text-xs mt-1 px-2 py-0.5 rounded-[6px] w-fit"
                                       style={{ background: "#451a03", color: "#fbbf24" }}
                                     >
                                       📝 {item.notes}
@@ -555,15 +556,14 @@ export default function KitchenPage({ params }: { params: Promise<{ tenant_slug:
                         const { cleanNotes } = parseCustomerNotes(order.customer_notes);
                         return cleanNotes ? (
                           <p
-                            className="text-xs px-2.5 py-1.5 rounded-xl border border-indigo-900/50"
-                            style={{ background: "#1e1b4b", color: "#a5b4fc" }}
+                            className="text-xs px-2.5 py-1.5 rounded-[8px] border border-slate-600/60 bg-slate-900/70 text-amber-200"
                           >
                             🗒️ {cleanNotes}
                           </p>
                         ) : null;
                       })()}
 
-                      <p className="text-[11px] text-slate-500">
+                      <p className="font-mono-num text-[11px] text-slate-400">
                         Masuk:{" "}
                         {new Date(order.created_at).toLocaleTimeString("id-ID", {
                           hour: "2-digit",
@@ -580,7 +580,7 @@ export default function KitchenPage({ params }: { params: Promise<{ tenant_slug:
                         <div className="flex gap-2">
                           <button
                             onClick={() => completeAllItemsInOrder(order)}
-                            className="flex-1 py-2.5 px-3 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-500 text-white transition-all active:scale-95 flex items-center justify-center gap-1 shadow-md"
+                            className="flex-1 h-[42px] px-4 rounded-full font-display font-bold text-xs bg-[#16A34A] hover:bg-[#15803D] text-white transition-all active:scale-95 flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
                           >
                             <span>✅</span> Selesai Semua
                           </button>
@@ -615,28 +615,28 @@ export default function KitchenPage({ params }: { params: Promise<{ tenant_slug:
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.9 }}
-                    className={`p-4 rounded-2xl border flex flex-col justify-between gap-3 shadow-lg transition-all ${
+                    className={`p-4 rounded-[12px] border flex flex-col justify-between gap-3 shadow-lg transition-all ${
                       isAllBatchDone
                         ? "bg-emerald-950/30 border-emerald-800/60"
-                        : "bg-slate-800/90 border-slate-700"
+                        : "bg-slate-800/95 border-slate-700"
                     }`}
                   >
                     <div className="space-y-3">
                       {/* Menu Header */}
                       <div className="flex items-start justify-between border-b border-slate-700/80 pb-3">
                         <div>
-                          <h3 className="font-extrabold text-lg text-white leading-tight">
+                          <h3 className="font-display font-bold text-lg text-white leading-tight">
                             {group.productName}
                           </h3>
                           <p className="text-xs text-slate-400 mt-0.5">
-                            {group.items.length} pesanan membutuhkan menu ini
+                            <span className="font-mono-num">{group.items.length}</span> pesanan membutuhkan menu ini
                           </p>
                         </div>
                         <div className="text-right">
-                          <span className="text-2xl font-black text-amber-400">
+                          <span className="font-mono-num text-2xl font-bold text-amber-400">
                             {group.totalQuantity}×
                           </span>
-                          <p className="text-[10px] text-slate-400 font-semibold">
+                          <p className="font-mono-num text-[10px] text-slate-400 font-semibold">
                             {group.completedQuantity}/{group.totalQuantity} Selesai
                           </p>
                         </div>
@@ -648,7 +648,7 @@ export default function KitchenPage({ params }: { params: Promise<{ tenant_slug:
                           <div
                             key={itemKey}
                             onClick={() => toggleItemComplete(order, itemKey)}
-                            className={`p-2.5 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 ${
+                            className={`p-2.5 rounded-[12px] border transition-all cursor-pointer flex items-start gap-2.5 ${
                               isCompleted
                                 ? "bg-emerald-950/50 border-emerald-700/60 text-slate-400"
                                 : "bg-slate-700/40 border-slate-600 text-slate-100 hover:bg-slate-700/70"
@@ -658,19 +658,19 @@ export default function KitchenPage({ params }: { params: Promise<{ tenant_slug:
                               type="checkbox"
                               checked={isCompleted}
                               onChange={() => {}} // handled by parent onClick
-                              className="mt-1 w-4 h-4 rounded text-emerald-500 focus:ring-emerald-500 bg-slate-800 border-slate-500 cursor-pointer"
+                              className="mt-0.5 w-5 h-5 rounded-[6px] accent-[#16A34A] bg-slate-800 border-slate-500 cursor-pointer flex-shrink-0"
                             />
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between gap-1">
-                                <span className="font-extrabold text-sm text-indigo-400">
+                                <span className="font-mono-num font-bold text-sm text-sky-400">
                                   #{order.queue_number}
                                 </span>
                                 {order.table_number && (
-                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                                  <span className="font-mono-num text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
                                     🪑 Meja {order.table_number}
                                   </span>
                                 )}
-                                <span className="text-xs font-bold text-white bg-slate-900/60 px-2 py-0.5 rounded ml-auto">
+                                <span className="font-mono-num text-xs font-bold text-white bg-slate-900/60 px-2 py-0.5 rounded-full ml-auto">
                                   {item.quantity}×
                                 </span>
                               </div>
@@ -704,10 +704,10 @@ export default function KitchenPage({ params }: { params: Promise<{ tenant_slug:
                       <button
                         onClick={() => completeBatchMenu(group.items)}
                         disabled={isAllBatchDone}
-                        className={`w-full py-2.5 rounded-xl font-bold text-xs transition-all active:scale-95 flex items-center justify-center gap-1.5 ${
+                        className={`w-full h-[42px] rounded-full font-display font-bold text-xs transition-all active:scale-95 flex items-center justify-center gap-1.5 ${
                           isAllBatchDone
-                            ? "bg-emerald-900/40 text-emerald-400 border border-emerald-800/60 cursor-default"
-                            : "bg-amber-600 hover:bg-amber-500 text-white shadow-md"
+                            ? "bg-[#DCFCE7] text-[#16A34A] cursor-default"
+                            : "bg-[#D97706] hover:bg-amber-600 text-white shadow-md cursor-pointer"
                         }`}
                       >
                         {isAllBatchDone ? (
@@ -766,9 +766,9 @@ function UndoButton({ onUndo }: { onUndo: () => void }) {
       </div>
       <button
         onClick={onUndo}
-        className="w-full py-2 rounded-xl font-bold text-xs border bg-slate-700/60 border-slate-600 text-amber-300 hover:bg-slate-700 transition-colors"
+        className="w-full h-[38px] rounded-full font-display font-bold text-xs border bg-slate-700/60 border-slate-600 text-amber-300 hover:bg-slate-700 transition-colors cursor-pointer"
       >
-        ↩️ Urungkan ({remaining}s)
+        ↩️ Urungkan (<span className="font-mono-num">{remaining}s</span>)
       </button>
     </div>
   );

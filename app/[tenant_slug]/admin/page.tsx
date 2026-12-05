@@ -32,6 +32,7 @@ import {
   ROLE_COLOR,
 } from "@/services/staffService";
 import { TenantRoleGuard } from "@/components/auth/TenantRoleGuard";
+import { ExecutiveThemeProvider } from "@/components/ThemeProviders";
 import ImageUploadField from "@/components/ImageUploadField";
 import { supabase } from "@/lib/supabase";
 import type {
@@ -579,7 +580,7 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
         const color = ROLE_COLOR[role] || { bg: "#f1f5f9", text: "#475569" };
         return (
           <span
-            className="text-xs font-bold px-2.5 py-1 rounded-full inline-block"
+            className="chip-admin px-2.5 py-0.5 inline-block"
             style={{ background: color.bg, color: color.text }}
           >
             {ROLE_LABEL[role] || role}
@@ -593,11 +594,11 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
       key: "is_active",
       render: (isActive: boolean) => (
         <span
-          className={`text-xs font-bold px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 ${
-            isActive ? "bg-emerald-100 text-emerald-800" : "bg-gray-100 text-gray-600"
+          className={`chip-admin px-2.5 py-0.5 inline-flex items-center gap-1.5 ${
+            isActive ? "bg-emerald-50 text-[#059669] border border-emerald-200" : "bg-slate-100 text-[#64748B] border border-[#E2E8F0]"
           }`}
         >
-          <span className={`w-2 h-2 rounded-full ${isActive ? "bg-emerald-500" : "bg-gray-400"}`} />
+          <span className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-[#059669]" : "bg-[#94A3B8]"}`} />
           {isActive ? "Aktif" : "Nonaktif (Dibekukan)"}
         </span>
       ),
@@ -607,14 +608,14 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
       key: "pin",
       render: (_: unknown, record: Profile & { has_pin?: boolean }) => {
         if (record.role === "OWNER" || record.role === "SUPER_ADMIN") {
-          return <span className="text-xs text-gray-400">Wajib Email</span>;
+          return <span className="text-xs text-[#64748B]">Wajib Email</span>;
         }
         return (
           <div className="flex items-center gap-2">
             {record.has_pin ? (
-              <Tag color="green" className="m-0">🔑 Aktif</Tag>
+              <Tag color="green" className="chip-admin m-0">PIN Aktif</Tag>
             ) : (
-              <Tag className="m-0">Belum diatur</Tag>
+              <Tag className="chip-admin m-0">Belum diatur</Tag>
             )}
             <Button
               size="small"
@@ -691,7 +692,7 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
       dataIndex: "sort_order",
       key: "sort_order",
       width: 140,
-      render: (order: number) => <Tag color="blue">Urutan #{order ?? 0}</Tag>,
+      render: (order: number) => <Tag color="blue" className="chip-admin font-mono-num">Urutan #{order ?? 0}</Tag>,
     },
     {
       title: "Status",
@@ -699,7 +700,7 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
       key: "is_active",
       width: 140,
       render: (isActive: boolean) => (
-        <Tag color={isActive ? "green" : "default"}>{isActive ? "Aktif" : "Nonaktif"}</Tag>
+        <Tag color={isActive ? "green" : "default"} className="chip-admin">{isActive ? "Aktif" : "Nonaktif"}</Tag>
       ),
     },
     {
@@ -749,21 +750,21 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
               <div className="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center text-xl flex-shrink-0">🍽️</div>
             )}
             <div>
-              <div className="font-bold text-sm text-gray-900 flex items-center gap-1.5 flex-wrap">
+              <div className="font-headline font-bold text-sm text-[#0F172A] flex items-center gap-1.5 flex-wrap">
                 {p.name}
                 {p.is_featured && (
-                  <span className="text-[10px] font-black bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
-                    ⭐ Unggulan
+                  <span className="chip-admin bg-amber-100 text-amber-800 px-2 py-0.5">
+                    Unggulan
                   </span>
                 )}
                 {hasPromo && (
-                  <span className="text-[10px] font-black bg-rose-500 text-white px-2 py-0.5 rounded-full">
-                    🔥 -{discountPct}%
+                  <span className="chip-admin font-mono-num bg-red-600 text-white px-2 py-0.5">
+                    -{discountPct}%
                   </span>
                 )}
               </div>
-              <div className="text-xs text-gray-400 mt-0.5 line-clamp-1">
-                {catName ? <span className="font-semibold text-indigo-600">{catName} · </span> : null}
+              <div className="text-xs text-[#64748B] mt-0.5 line-clamp-1">
+                {catName ? <span className="font-semibold text-[#059669]">{catName} · </span> : null}
                 {p.description || "Tanpa deskripsi"}
               </div>
             </div>
@@ -775,7 +776,7 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
       title: "Harga Dasar",
       dataIndex: "base_price",
       key: "base_price",
-      render: (price: number) => <span className="font-semibold text-gray-700">Rp {Number(price).toLocaleString("id-ID")}</span>,
+      render: (price: number) => <span className="font-mono-num font-semibold text-[#0F172A]">Rp {Number(price).toLocaleString("id-ID")}</span>,
     },
     {
       title: "Harga Promo / Diskon",
@@ -784,12 +785,12 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
         if (p.discount_price && p.discount_price > 0 && p.discount_price < p.base_price) {
           return (
             <div>
-              <span className="font-extrabold text-rose-600 block">Rp {p.discount_price.toLocaleString("id-ID")}</span>
-              <span className="text-[10px] text-gray-400 line-through">Rp {p.base_price.toLocaleString("id-ID")}</span>
+              <span className="font-mono-num font-bold text-[#EF4444] block">Rp {p.discount_price.toLocaleString("id-ID")}</span>
+              <span className="font-mono-num text-[11px] text-[#94A3B8] line-through">Rp {p.base_price.toLocaleString("id-ID")}</span>
             </div>
           );
         }
-        return <span className="text-xs text-gray-400">Tidak ada promo</span>;
+        return <span className="text-xs text-[#94A3B8]">Tidak ada promo</span>;
       },
     },
     {
@@ -798,9 +799,9 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
       key: "stock_count",
       render: (stock: number | null) =>
         stock === null ? (
-          <span className="text-xs text-gray-500 font-medium">♾️ Tanpa Batas</span>
+          <span className="text-xs text-[#64748B] font-medium">♾️ Tanpa Batas</span>
         ) : (
-          <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${stock <= 5 ? "bg-amber-100 text-amber-800" : "bg-blue-50 text-blue-700"}`}>
+          <span className={`chip-admin font-mono-num px-2 py-0.5 ${stock <= 5 ? "bg-amber-100 text-amber-800" : "bg-sky-50 text-[#0EA5E9]"}`}>
             {stock} porsi
           </span>
         ),
@@ -871,34 +872,40 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
       isPosOnly={tenant.business_logic?.pos_only ?? false}
       allowedRoles={["OWNER", "SUPER_ADMIN"]}
     >
-      <div className="min-h-screen bg-slate-100 flex flex-col font-sans">
-        {/* Top Navbar */}
-        <header
-          className="px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-white shadow-md"
-          style={{ background: "var(--tenant-primary)" }}
-        >
+      <ExecutiveThemeProvider>
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
+        {/* Top Navbar (Tema 1 Executive Navy #0F172A) */}
+        <header className="px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-white bg-[#0F172A] border-b border-[#1E293B]">
           <div className="flex items-center gap-3">
             {tenant.logo_url ? (
-              <img src={tenant.logo_url} alt={tenant.name} className="w-10 h-10 rounded-xl bg-white object-contain p-1 shadow" />
+              <img src={tenant.logo_url} alt={tenant.name} className="w-10 h-10 rounded-[8px] bg-white object-contain p-1 border border-white/15" />
             ) : (
-              <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center font-black text-xl">🏢</div>
+              <div
+                className="w-10 h-10 rounded-[8px] flex items-center justify-center font-headline font-bold text-lg text-white border border-white/15"
+                style={{ background: "var(--tenant-primary)" }}
+              >
+                {tenant.name.slice(0, 1).toUpperCase()}
+              </div>
             )}
             <div>
-              <h1 className="text-lg font-black leading-none text-white">{tenant.name}</h1>
-              <p className="text-xs text-white/80 mt-0.5">Portal Admin Outlet (Owner)</p>
+              <div className="flex items-center gap-2">
+                <h1 className="font-headline text-lg font-bold leading-none text-white">{tenant.name}</h1>
+                <span className="chip-admin bg-[#059669]/20 text-[#34D399] border border-[#059669]/40 px-2 py-0.5">Owner Portal</span>
+              </div>
+              <p className="text-xs text-[#94A3B8] mt-1">Portal Admin Outlet — Manajemen Staf, Menu &amp; Pengaturan</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <a
               href="analytics"
-              className="text-xs font-bold bg-white/20 hover:bg-white/30 text-white px-3.5 py-2 rounded-xl transition-all"
+              className="text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/10 text-white px-3.5 py-2 rounded-[8px] transition-all"
             >
               📊 Laporan Analytics
             </a>
             <a
               href="cashier"
-              className="text-xs font-bold bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 rounded-xl transition-all"
+              className="text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/10 text-white px-3.5 py-2 rounded-[8px] transition-all"
             >
               💳 Layar Kasir
             </a>
@@ -906,13 +913,13 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
               <>
                 <a
                   href="kitchen"
-                  className="text-xs font-bold bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 rounded-xl transition-all"
+                  className="text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/10 text-white px-3.5 py-2 rounded-[8px] transition-all"
                 >
                   🍳 Layar Dapur
                 </a>
                 <a
                   href="runner"
-                  className="text-xs font-bold bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 rounded-xl transition-all"
+                  className="text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/10 text-white px-3.5 py-2 rounded-[8px] transition-all"
                 >
                   🏃 Layar Runner
                 </a>
@@ -922,7 +929,7 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
               href="kiosk"
               target="_blank"
               rel="noreferrer"
-              className="text-xs font-bold bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 rounded-xl transition-all"
+              className="text-xs font-semibold bg-[#059669] hover:bg-emerald-700 text-white px-3.5 py-2 rounded-[8px] transition-all"
             >
               📱 Kiosk Self-Order ↗
             </a>
@@ -932,7 +939,7 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
                 await supabase.auth.signOut();
                 window.location.href = `/${tenant.slug}/login`;
               }}
-              className="ml-2"
+              className="ml-1"
             >
               Keluar
             </Button>
@@ -941,7 +948,7 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
 
         {/* Main Content Area */}
         <main className="flex-1 p-6 max-w-7xl w-full mx-auto space-y-6">
-          <Card className="shadow-sm rounded-2xl border-0">
+          <Card className="shadow-admin-sm rounded-[8px] border border-[#E2E8F0]">
             <Tabs
               activeKey={activeTab}
               onChange={setActiveTab}
@@ -949,22 +956,21 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
                 {
                   key: "staff",
                   label: (
-                    <span className="font-bold text-sm flex items-center gap-2">
+                    <span className="font-headline font-semibold text-sm flex items-center gap-2">
                       👥 Manajemen Akun Staf ({staffList.length})
                     </span>
                   ),
                   children: (
                     <div className="space-y-4 pt-2">
                       <div className="flex flex-wrap justify-between items-center gap-3">
-                        <p className="text-xs text-gray-500 max-w-xl">
+                        <p className="text-xs text-[#64748B] max-w-xl">
                           Buat dan kelola akun login operasional untuk kasir, dapur, dan pelayan outlet ini.
                           Akun yang dinonaktifkan tidak dapat login ke sistem.
                         </p>
                         <Button
                           type="primary"
                           onClick={() => setStaffModalOpen(true)}
-                          style={{ background: "var(--tenant-primary)" }}
-                          className="font-bold rounded-xl"
+                          className="font-semibold rounded-[8px]"
                         >
                           ＋ Tambah Akun Staf
                         </Button>
@@ -984,14 +990,14 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
                 {
                   key: "menu",
                   label: (
-                    <span className="font-bold text-sm flex items-center gap-2">
+                    <span className="font-headline font-semibold text-sm flex items-center gap-2">
                       🍽️ Katalog Menu, Promo &amp; Stok ({products.length})
                     </span>
                   ),
                   children: (
                     <div className="space-y-4 pt-2">
                       <div className="flex flex-wrap justify-between items-center gap-3">
-                        <p className="text-xs text-gray-500 max-w-xl">
+                        <p className="text-xs text-[#64748B] max-w-xl">
                           Kelola seluruh daftar menu, harga dasar, harga promo (harga coret), foto produk, dan kuota stok harian.
                           Perubahan harga langsung berlaku otomatis di Kiosk &amp; Kasir.
                         </p>
@@ -1002,8 +1008,7 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
                             setEditingProduct(null);
                             setProdModalOpen(true);
                           }}
-                          style={{ background: "var(--tenant-primary)" }}
-                          className="font-bold rounded-xl"
+                          className="font-semibold rounded-[8px]"
                         >
                           Tambah Menu Baru
                         </Button>
@@ -1023,14 +1028,14 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
                 {
                   key: "categories",
                   label: (
-                    <span className="font-bold text-sm flex items-center gap-2">
+                    <span className="font-headline font-semibold text-sm flex items-center gap-2">
                       📂 Kategori Menu ({categories.length})
                     </span>
                   ),
                   children: (
                     <div className="space-y-4 pt-2">
                       <div className="flex flex-wrap justify-between items-center gap-3">
-                        <p className="text-xs text-gray-500 max-w-xl">
+                        <p className="text-xs text-[#64748B] max-w-xl">
                           Atur pengelompokan kategori menu dan urutan tampilnya di layar Kiosk serta Kasir POS.
                         </p>
                         <Button
@@ -1040,8 +1045,7 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
                             setEditingCat(null);
                             setCatModalOpen(true);
                           }}
-                          style={{ background: "var(--tenant-primary)" }}
-                          className="font-bold rounded-xl"
+                          className="font-semibold rounded-[8px]"
                         >
                           Tambah Kategori
                         </Button>
@@ -1061,18 +1065,18 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
                 {
                   key: "outlet",
                   label: (
-                    <span className="font-bold text-sm flex items-center gap-2">
+                    <span className="font-headline font-semibold text-sm flex items-center gap-2">
                       ⚙️ Branding, QRIS &amp; Pajak Outlet
                     </span>
                   ),
                   children: (
                     <div className="space-y-6 pt-2">
                       {/* ── Upload Logo & QRIS Statis ── */}
-                      <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-4">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                      <div className="p-5 bg-white rounded-[8px] border border-[#E2E8F0] shadow-admin-sm space-y-4">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
                           <div>
-                            <h4 className="font-extrabold text-base text-slate-900">🖼️ Aset Visual &amp; Pembayaran QRIS</h4>
-                            <p className="text-xs text-slate-500 mt-0.5">
+                            <h4 className="font-headline font-bold text-base text-[#0F172A]">🖼️ Aset Visual &amp; Pembayaran QRIS</h4>
+                            <p className="text-xs text-[#64748B] mt-0.5">
                               Unggah logo outlet dan gambar barcode QRIS statis toko. Gambar otomatis dioptimasi ke format WebP.
                             </p>
                           </div>
@@ -1080,8 +1084,7 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
                             type="primary"
                             loading={savingBranding}
                             onClick={handleSaveOutletAssets}
-                            style={{ background: "var(--tenant-primary)" }}
-                            className="font-bold rounded-xl"
+                            className="font-semibold rounded-[8px]"
                           >
                             💾 Simpan Aset Outlet
                           </Button>
@@ -1089,7 +1092,7 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div>
-                            <label className="block text-xs font-bold text-slate-700 mb-2">
+                            <label className="block text-xs font-semibold text-[#0F172A] mb-2">
                               Logo Outlet / Brand (Tampil di Kiosk, Kasir &amp; Struk)
                             </label>
                             <ImageUploadField
@@ -1103,7 +1106,7 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
                           </div>
 
                           <div>
-                            <label className="block text-xs font-bold text-slate-700 mb-2">
+                            <label className="block text-xs font-semibold text-[#0F172A] mb-2">
                               Barcode QRIS Statis (Tampil di layar Kiosk &amp; Kasir)
                             </label>
                             <ImageUploadField
@@ -1119,13 +1122,13 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
                       </div>
 
                       {/* ── Pengaturan Pajak PB1, Service Charge, Biaya Takeaway & Struk ── */}
-                      <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-4">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                      <div className="p-5 bg-white rounded-[8px] border border-[#E2E8F0] shadow-admin-sm space-y-4">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
                           <div>
-                            <h4 className="font-extrabold text-base text-slate-900">
+                            <h4 className="font-headline font-bold text-base text-[#0F172A]">
                               💰 Pengaturan Pajak (PB1), Service Charge, Biaya Takeaway &amp; Struk
                             </h4>
-                            <p className="text-xs text-slate-500 mt-0.5">
+                            <p className="text-xs text-[#64748B] mt-0.5">
                               Atur persentase pajak restoran (PB1/PPN), biaya layanan, biaya bungkus takeaway, dan teks struk kasir.
                             </p>
                           </div>
@@ -1133,8 +1136,7 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
                             type="primary"
                             loading={savingFinance}
                             onClick={handleSaveFinanceAndReceipt}
-                            style={{ background: "var(--tenant-primary)" }}
-                            className="font-bold rounded-xl"
+                            className="font-semibold rounded-[8px]"
                           >
                             💾 Simpan Pajak &amp; Struk
                           </Button>
@@ -1203,10 +1205,10 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
                       </div>
 
                       {/* ── Ringkasan Konfigurasi Inti (Dikelola Super Admin) ── */}
-                      <div className="p-4 bg-gray-50 rounded-2xl border space-y-2 text-xs">
+                      <div className="p-4 bg-[#F8FAFC] rounded-[8px] border border-[#E2E8F0] space-y-2 text-xs">
                         <div className="flex items-center justify-between">
-                          <h4 className="font-bold text-sm text-gray-800">Arsitektur Alur Bisnis Outlet</h4>
-                          <Tag color="purple">Dikelola oleh Platform Super Admin</Tag>
+                          <h4 className="font-headline font-bold text-sm text-[#0F172A]">Arsitektur Alur Bisnis Outlet</h4>
+                          <Tag className="chip-admin" color="default">Dikelola Platform Super Admin</Tag>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
                           <div className="flex justify-between sm:block py-1 border-b sm:border-b-0">
@@ -1475,6 +1477,7 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
           </Form>
         </Modal>
       </div>
+      </ExecutiveThemeProvider>
     </TenantRoleGuard>
   );
 }

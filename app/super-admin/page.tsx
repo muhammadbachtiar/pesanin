@@ -28,6 +28,7 @@ import {
 } from "@/services/staffService";
 import { useRouter } from "next/navigation";
 import ImageUploadField from "@/components/ImageUploadField";
+import { ExecutiveThemeProvider } from "@/components/ThemeProviders";
 import type { Tenant, Category, Product, BusinessLogic, FinanceConfig, ReceiptConfig, ManualPaymentChannel, UserRole } from "@/types";
 
 const STEPS = ["Identitas & Branding", "Konfigurasi Bisnis", "Akun Owner", "Review & Selesai"];
@@ -480,10 +481,10 @@ export default function SuperAdminPage() {
           )}
           <Space orientation="vertical" size={1}>
             <Space size={6}>
-              <span className="font-semibold">{t.name}</span>
-              <Tag color="blue" style={{ fontSize: 11, margin: 0 }}>/{t.slug}</Tag>
+              <span className="font-headline font-semibold text-[#0F172A]">{t.name}</span>
+              <Tag className="chip-admin font-mono-num" style={{ background: "#F1F5F9", color: "#0F172A", borderColor: "#E2E8F0", margin: 0 }}>/{t.slug}</Tag>
             </Space>
-            {t.subtitle && <span style={{ color: "#94a3b8", fontSize: 12 }}>{t.subtitle}</span>}
+            {t.subtitle && <span style={{ color: "#64748B", fontSize: 12 }}>{t.subtitle}</span>}
           </Space>
         </Space>
       ),
@@ -493,12 +494,12 @@ export default function SuperAdminPage() {
       render: (_: unknown, t: Tenant) => (
         <Space size={4} wrap>
           {t.business_logic.pos_only
-            ? <Tag color="purple" style={{ fontWeight: 700 }}>🏪 POS</Tag>
-            : <Tag>{t.business_logic.payment_timing === "prepaid" ? "Bayar Dulu" : "Pay Later"}</Tag>
+            ? <Tag className="chip-admin" style={{ background: "#0F172A", color: "#FFFFFF", border: "none" }}>POS</Tag>
+            : <Tag className="chip-admin">{t.business_logic.payment_timing === "prepaid" ? "Bayar Dulu" : "Pay Later"}</Tag>
           }
-          <Tag>{t.business_logic.payment_mode === "gateway" ? "Gateway" : "Manual"}</Tag>
-          <Tag>{t.business_logic.numbering === "queue" ? "Antrian" : "Meja"}</Tag>
-          {t.business_logic.require_cashier_verification && <Tag color="orange">Verif. Kasir</Tag>}
+          <Tag className="chip-admin">{t.business_logic.payment_mode === "gateway" ? "Gateway" : "Manual"}</Tag>
+          <Tag className="chip-admin">{t.business_logic.numbering === "queue" ? "Antrian" : "Meja"}</Tag>
+          {t.business_logic.require_cashier_verification && <Tag className="chip-admin" color="orange">Verif. Kasir</Tag>}
         </Space>
       ),
     },
@@ -783,23 +784,23 @@ export default function SuperAdminPage() {
   ];
 
   return (
-    <div className="min-h-screen font-sans" style={{ background: "#f8fafc" }}>
+    <ExecutiveThemeProvider>
+    <div className="min-h-screen bg-[#F8FAFC]">
 
-      {/* ─── Header ─── */}
-      <header style={{ background: "#09090b", borderBottom: "1px solid #1f2937", padding: "0 28px", height: 60, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      {/* ─── Header (Tema 1 Executive Navy #0F172A) ─── */}
+      <header style={{ background: "#0F172A", borderBottom: "1px solid #1E293B", padding: "0 28px", height: 64, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          {/* Logo mark */}
-          <div style={{ width: 34, height: 34, borderRadius: 9, background: "linear-gradient(135deg,#6366f1,#8b5cf6)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 0 14px rgba(99,102,241,.4)" }}>
+          <div style={{ width: 34, height: 34, borderRadius: 8, background: "#059669", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <ShopOutlined style={{ color: "#fff", fontSize: 16 }} />
           </div>
-          <span style={{ color: "#fff", fontWeight: 800, fontSize: 18, letterSpacing: "-0.5px" }}>Pesanin</span>
-          <span style={{ background: "rgba(99,102,241,.15)", color: "#818cf8", fontSize: 10, fontWeight: 700, padding: "2px 10px", borderRadius: 9999, border: "1px solid rgba(99,102,241,.25)", letterSpacing: "0.06em" }}>SUPER ADMIN</span>
+          <span className="font-headline" style={{ color: "#fff", fontWeight: 700, fontSize: 18, letterSpacing: "-0.3px" }}>Pesanin</span>
+          <span className="chip-admin" style={{ background: "rgba(5, 150, 105, 0.16)", color: "#34D399", padding: "2px 10px", border: "1px solid rgba(5, 150, 105, 0.35)" }}>SUPER ADMIN</span>
         </div>
         <button
           onClick={handleLogout}
-          style={{ display: "flex", alignItems: "center", gap: 6, color: "#9ca3af", background: "transparent", border: "1px solid #374151", borderRadius: 8, padding: "6px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer", transition: "all 0.15s" }}
-          onMouseEnter={(e) => { e.currentTarget.style.color = "#fff"; e.currentTarget.style.borderColor = "#6b7280"; }}
-          onMouseLeave={(e) => { e.currentTarget.style.color = "#9ca3af"; e.currentTarget.style.borderColor = "#374151"; }}
+          style={{ display: "flex", alignItems: "center", gap: 6, color: "#CBD5E1", background: "transparent", border: "1px solid #334155", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer", transition: "all 0.15s" }}
+          onMouseEnter={(e) => { e.currentTarget.style.color = "#fff"; e.currentTarget.style.borderColor = "#64748B"; e.currentTarget.style.background = "#1E293B"; }}
+          onMouseLeave={(e) => { e.currentTarget.style.color = "#CBD5E1"; e.currentTarget.style.borderColor = "#334155"; e.currentTarget.style.background = "transparent"; }}
         >
           <LogoutOutlined style={{ fontSize: 13 }} />
           Keluar
@@ -809,24 +810,24 @@ export default function SuperAdminPage() {
       <div style={{ padding: "28px 32px", maxWidth: 1320, margin: "0 auto" }}>
 
         {/* ─── Page Title ─── */}
-        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} style={{ marginBottom: 28 }}>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: "#0f172a", letterSpacing: "-0.5px" }}>Manajemen Tenant</h1>
-          <p style={{ margin: "4px 0 0", fontSize: 13, color: "#64748b" }}>Kelola semua outlet, konfigurasi bisnis, dan akses sistem Pesanin.</p>
+        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} style={{ marginBottom: 24 }}>
+          <h1 className="font-headline" style={{ margin: 0, fontSize: 24, fontWeight: 700, color: "#0F172A", letterSpacing: "-0.4px" }}>Manajemen Tenant</h1>
+          <p style={{ margin: "4px 0 0", fontSize: 13, color: "#64748B" }}>Kelola semua outlet, konfigurasi bisnis, dan akses sistem Pesanin.</p>
         </motion.div>
 
         {/* ─── Stats Row ─── */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
           <Row gutter={16} style={{ marginBottom: 24 }}>
             {[
-              { title: "Total Tenant", value: tenants.length, accent: "#6366f1", sub: "terdaftar di sistem" },
-              { title: "Aktif", value: activeTenants, accent: "#10b981", sub: "sedang beroperasi" },
-              { title: "Nonaktif", value: tenants.length - activeTenants, accent: "#ef4444", sub: "sementara dimatikan" },
+              { title: "Total Tenant", value: tenants.length, accent: "#0F172A", sub: "terdaftar di sistem" },
+              { title: "Aktif", value: activeTenants, accent: "#059669", sub: "sedang beroperasi" },
+              { title: "Nonaktif", value: tenants.length - activeTenants, accent: "#EF4444", sub: "sementara dimatikan" },
             ].map((s) => (
               <Col xs={24} sm={8} key={s.title}>
-                <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "18px 20px", borderLeft: `3px solid ${s.accent}`, boxShadow: "0 1px 4px rgba(0,0,0,.04)" }}>
-                  <p style={{ margin: "0 0 4px", fontSize: 12, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.06em" }}>{s.title}</p>
-                  <p style={{ margin: "0 0 2px", fontSize: 30, fontWeight: 800, color: "#0f172a", lineHeight: 1 }}>{s.value}</p>
-                  <p style={{ margin: 0, fontSize: 12, color: "#94a3b8" }}>{s.sub}</p>
+                <div className="shadow-admin-sm" style={{ background: "#fff", borderRadius: 8, border: "1px solid #E2E8F0", padding: "18px 20px", borderLeft: `3px solid ${s.accent}` }}>
+                  <p style={{ margin: "0 0 6px", fontSize: 12, fontWeight: 600, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.06em" }}>{s.title}</p>
+                  <p className="font-mono-num" style={{ margin: "0 0 4px", fontSize: 30, fontWeight: 700, color: "#0F172A", lineHeight: 1 }}>{s.value}</p>
+                  <p style={{ margin: 0, fontSize: 12, color: "#64748B" }}>{s.sub}</p>
                 </div>
               </Col>
             ))}
@@ -835,23 +836,23 @@ export default function SuperAdminPage() {
 
         {/* ─── Tenant Table ─── */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-          <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #e2e8f0", boxShadow: "0 1px 4px rgba(0,0,0,.04)", overflow: "hidden" }}>
+          <div className="shadow-admin-sm" style={{ background: "#fff", borderRadius: 8, border: "1px solid #E2E8F0", overflow: "hidden" }}>
             {/* Table Header Bar */}
-            <div style={{ padding: "16px 20px", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ padding: "16px 20px", borderBottom: "1px solid #E2E8F0", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <div style={{ width: 32, height: 32, borderRadius: 8, background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <ShopOutlined style={{ color: "#6366f1", fontSize: 15 }} />
+                <div style={{ width: 34, height: 34, borderRadius: 8, background: "#F8FAFC", border: "1px solid #E2E8F0", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <ShopOutlined style={{ color: "#0F172A", fontSize: 15 }} />
                 </div>
                 <div>
-                  <p style={{ margin: 0, fontWeight: 700, fontSize: 14, color: "#0f172a" }}>Daftar Tenant</p>
-                  <p style={{ margin: 0, fontSize: 12, color: "#94a3b8" }}>{tenants.length} outlet terdaftar</p>
+                  <p className="font-headline" style={{ margin: 0, fontWeight: 700, fontSize: 14, color: "#0F172A" }}>Daftar Tenant</p>
+                  <p className="font-mono-num" style={{ margin: 0, fontSize: 12, color: "#64748B" }}>{tenants.length} outlet terdaftar</p>
                 </div>
               </div>
               <button
                 onClick={openAdd}
-                style={{ display: "flex", alignItems: "center", gap: 7, background: "#09090b", color: "#fff", border: "none", borderRadius: 9, padding: "9px 18px", fontSize: 13, fontWeight: 700, cursor: "pointer", boxShadow: "0 2px 8px rgba(0,0,0,.12)", transition: "opacity .15s" }}
-                onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.85")}
-                onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+                style={{ display: "flex", alignItems: "center", gap: 7, background: "#0F172A", color: "#fff", border: "none", borderRadius: 8, padding: "9px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer", transition: "background .15s" }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = "#020617")}
+                onMouseLeave={(e) => (e.currentTarget.style.background = "#0F172A")}
               >
                 <PlusOutlined style={{ fontSize: 12 }} />
                 Tambah Tenant
@@ -871,25 +872,25 @@ export default function SuperAdminPage() {
 
         {/* ─── Manajemen Akun Staf (Fase 2) ─── */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} style={{ marginTop: 24 }}>
-          <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #e2e8f0", boxShadow: "0 1px 4px rgba(0,0,0,.04)", overflow: "hidden" }}>
+          <div className="shadow-admin-sm" style={{ background: "#fff", borderRadius: 8, border: "1px solid #E2E8F0", overflow: "hidden" }}>
             {/* Section header — collapsible */}
             <div
-              style={{ padding: "16px 20px", borderBottom: staffSection ? "1px solid #f1f5f9" : "none", display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", userSelect: "none" }}
+              style={{ padding: "16px 20px", borderBottom: staffSection ? "1px solid #E2E8F0" : "none", display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", userSelect: "none" }}
               onClick={() => {
                 if (!staffSection) loadStaff(staffTenantFilter);
                 setStaffSection(!staffSection);
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <div style={{ width: 32, height: 32, borderRadius: 8, background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <UserOutlined style={{ color: "#6366f1", fontSize: 15 }} />
+                <div style={{ width: 34, height: 34, borderRadius: 8, background: "#F8FAFC", border: "1px solid #E2E8F0", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <UserOutlined style={{ color: "#0F172A", fontSize: 15 }} />
                 </div>
                 <div>
-                  <p style={{ margin: 0, fontWeight: 700, fontSize: 14, color: "#0f172a" }}>Manajemen Akun Staf</p>
-                  <p style={{ margin: 0, fontSize: 12, color: "#94a3b8" }}>Buat & kelola akun Kasir, Dapur, Runner, dan Owner untuk semua tenant</p>
+                  <p className="font-headline" style={{ margin: 0, fontWeight: 700, fontSize: 14, color: "#0F172A" }}>Manajemen Akun Staf</p>
+                  <p style={{ margin: 0, fontSize: 12, color: "#64748B" }}>Buat &amp; kelola akun Kasir, Dapur, Runner, dan Owner untuk semua tenant</p>
                 </div>
               </div>
-              <span style={{ fontSize: 13, color: "#6366f1", fontWeight: 700 }}>{staffSection ? "▲ Tutup" : "▼ Buka"}</span>
+              <span style={{ fontSize: 12, color: "#059669", fontWeight: 600 }}>{staffSection ? "▲ Tutup" : "▼ Buka"}</span>
             </div>
 
             {staffSection && (
@@ -909,7 +910,7 @@ export default function SuperAdminPage() {
                   />
                   <button
                     onClick={() => { staffForm.resetFields(); setStaffModalOpen(true); }}
-                    style={{ display: "flex", alignItems: "center", gap: 7, background: "#09090b", color: "#fff", border: "none", borderRadius: 9, padding: "8px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}
+                    style={{ display: "flex", alignItems: "center", gap: 7, background: "#0F172A", color: "#fff", border: "none", borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
                   >
                     <PlusOutlined style={{ fontSize: 12 }} /> Tambah Akun Staf
                   </button>
@@ -932,20 +933,20 @@ export default function SuperAdminPage() {
                       title: "Role", dataIndex: "role",
                       render: (r: UserRole) => {
                         const c = ROLE_COLOR[r];
-                        return <Tag style={{ background: c.bg, color: c.text, border: "none", fontWeight: 700 }}>{ROLE_LABEL[r]}</Tag>;
+                        return <Tag className="chip-admin" style={{ background: c.bg, color: c.text, border: "none" }}>{ROLE_LABEL[r]}</Tag>;
                       },
                     },
                     {
                       title: "Tenant", dataIndex: "tenant_id",
                       render: (tid: string | null) => {
-                        if (!tid) return <Tag color="purple">Platform</Tag>;
+                        if (!tid) return <Tag className="chip-admin" color="purple">Platform</Tag>;
                         const t = tenants.find((x) => x.id === tid);
-                        return <span style={{ fontSize: 12, color: "#64748b" }}>{t?.name ?? tid.slice(0, 8)}</span>;
+                        return <span style={{ fontSize: 12, color: "#64748B" }}>{t?.name ?? tid.slice(0, 8)}</span>;
                       },
                     },
                     {
                       title: "Status", dataIndex: "is_active",
-                      render: (v: boolean) => <Tag color={v ? "success" : "default"}>{v ? "Aktif" : "Nonaktif"}</Tag>,
+                      render: (v: boolean) => <Tag className="chip-admin" color={v ? "success" : "default"}>{v ? "Aktif" : "Nonaktif"}</Tag>,
                     },
                     {
                       title: "Aksi", width: 160,
@@ -1026,7 +1027,7 @@ export default function SuperAdminPage() {
           </Form.Item>
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8 }}>
             <Button onClick={() => { setStaffModalOpen(false); staffForm.resetFields(); }}>Batal</Button>
-            <Button type="primary" htmlType="submit" loading={staffSaving} style={{ background: "#09090b" }}>Buat Akun</Button>
+            <Button type="primary" htmlType="submit" loading={staffSaving} style={{ background: "#0F172A", borderColor: "#0F172A" }}>Buat Akun</Button>
           </div>
         </Form>
       </Modal>
@@ -1101,9 +1102,9 @@ export default function SuperAdminPage() {
             {wizardStep < (editingTenant ? 1 : 2) && (
               <button
                 onClick={nextStep}
-                style={{ display: "flex", alignItems: "center", gap: 6, color: "#fff", background: "#09090b", border: "none", borderRadius: 8, padding: "8px 18px", fontSize: 13, fontWeight: 700, cursor: "pointer", boxShadow: "0 2px 8px rgba(0,0,0,.12)", transition: "opacity .15s" }}
-                onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.85")}
-                onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+                style={{ display: "flex", alignItems: "center", gap: 6, color: "#fff", background: "#0F172A", border: "none", borderRadius: 8, padding: "8px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer", transition: "background .15s" }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = "#020617")}
+                onMouseLeave={(e) => (e.currentTarget.style.background = "#0F172A")}
               >
                 Lanjut <ArrowRightOutlined style={{ fontSize: 12 }} />
               </button>
@@ -1111,9 +1112,9 @@ export default function SuperAdminPage() {
             {((wizardStep === 2 && !editingTenant) || (wizardStep === 1 && editingTenant)) && (
               <button
                 onClick={nextStep}
-                style={{ display: "flex", alignItems: "center", gap: 6, color: "#fff", background: "#09090b", border: "none", borderRadius: 8, padding: "8px 18px", fontSize: 13, fontWeight: 700, cursor: "pointer", boxShadow: "0 2px 8px rgba(0,0,0,.12)", transition: "opacity .15s" }}
-                onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.85")}
-                onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+                style={{ display: "flex", alignItems: "center", gap: 6, color: "#fff", background: "#0F172A", border: "none", borderRadius: 8, padding: "8px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer", transition: "background .15s" }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = "#020617")}
+                onMouseLeave={(e) => (e.currentTarget.style.background = "#0F172A")}
               >
                 {editingTenant ? "Review" : "Lanjut"} <ArrowRightOutlined style={{ fontSize: 12 }} />
               </button>
@@ -1122,7 +1123,7 @@ export default function SuperAdminPage() {
               <button
                 onClick={handleSubmit}
                 disabled={saving}
-                style={{ display: "flex", alignItems: "center", gap: 6, color: "#fff", background: saving ? "#94a3b8" : "#10b981", border: "none", borderRadius: 8, padding: "8px 20px", fontSize: 13, fontWeight: 700, cursor: saving ? "not-allowed" : "pointer", boxShadow: saving ? "none" : "0 2px 10px rgba(16,185,129,.3)", transition: "all .15s" }}
+                style={{ display: "flex", alignItems: "center", gap: 6, color: "#fff", background: saving ? "#94A3B8" : "#059669", border: "none", borderRadius: 8, padding: "8px 20px", fontSize: 13, fontWeight: 600, cursor: saving ? "not-allowed" : "pointer", transition: "all .15s" }}
               >
                 {saving ? (
                   <><svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" opacity=".25" /><path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" opacity=".75" /></svg> Menyimpan...</>
@@ -1225,7 +1226,7 @@ export default function SuperAdminPage() {
               <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>
                 <button
                   onClick={() => { setEditingProd(null); setProdModalOpen(true); }}
-                  style={{ display: "flex", alignItems: "center", gap: 6, color: "#fff", background: "#09090b", border: "none", borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}
+                  style={{ display: "flex", alignItems: "center", gap: 6, color: "#fff", background: "#0F172A", border: "none", borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
                 >
                   <PlusOutlined style={{ fontSize: 12 }} /> Tambah Produk
                 </button>
@@ -1255,7 +1256,7 @@ export default function SuperAdminPage() {
                           )}
                           <Space orientation="vertical" size={0}>
                             <span className="font-medium">{r.name}</span>
-                            <span style={{ color: "#94a3b8", fontSize: 12 }}>Rp {Number(r.base_price).toLocaleString("id-ID")}</span>
+                            <span className="font-mono-num" style={{ color: "#64748B", fontSize: 12 }}>Rp {Number(r.base_price).toLocaleString("id-ID")}</span>
                           </Space>
                         </Space>
                       );
@@ -1288,7 +1289,7 @@ export default function SuperAdminPage() {
         onCancel={() => { setCatModalOpen(false); setEditingCat(null); }}
         onOk={() => catForm.submit()} okText="Simpan"
         confirmLoading={catSaving}
-        okButtonProps={{ style: { background: "#09090b", borderColor: "#09090b" } }}
+        okButtonProps={{ style: { background: "#0F172A", borderColor: "#0F172A" } }}
       >
         <Form form={catForm} onFinish={saveCat} layout="vertical">
           <Form.Item name="name" label="Nama Kategori" rules={[{ required: true }]}><Input placeholder="Kopi Panas" /></Form.Item>
@@ -1314,7 +1315,7 @@ export default function SuperAdminPage() {
         onCancel={() => { setProdModalOpen(false); setEditingProd(null); }}
         onOk={() => prodForm.submit()} okText="Simpan" width={580}
         confirmLoading={prodSaving}
-        okButtonProps={{ style: { background: "#09090b", borderColor: "#09090b" } }}
+        okButtonProps={{ style: { background: "#0F172A", borderColor: "#0F172A" } }}
       >
         <Form form={prodForm} onFinish={saveProd} layout="vertical" requiredMark="optional">
           <Row gutter={12}>
@@ -1358,6 +1359,7 @@ export default function SuperAdminPage() {
         </Form>
       </Modal>
     </div>
+    </ExecutiveThemeProvider>
   );
 }
 

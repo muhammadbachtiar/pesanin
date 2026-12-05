@@ -14,15 +14,23 @@ import type { Order, Tenant, Profile, Product, CartItem, PaymentMethodType, Cate
 import { ProductCard } from "@/components/ProductCard";
 import { QuickNoteInput } from "@/components/QuickNoteChips";
 import { TenantRoleGuard } from "@/components/auth/TenantRoleGuard";
+import { PosThemeProvider } from "@/components/ThemeProviders";
 import { useBluetoothPrinter } from "@/hooks/useBluetoothPrinter";
 import { supabase } from "@/lib/supabase";
 import { generateIdempotencyKey } from "@/lib/idempotency";
 
-const STATUS_COLOR: Record<string, string> = {
-  pending: "orange", cooking: "blue", ready: "green",
-  completed: "default", cancelled: "red",
+const STATUS_PILL_STYLE: Record<string, { bg: string; text: string }> = {
+  pending: { bg: "#FEF3C7", text: "#D97706" },
+  cooking: { bg: "#DBEAFE", text: "#2563EB" },
+  ready: { bg: "#DCFCE7", text: "#16A34A" },
+  completed: { bg: "#DCFCE7", text: "#16A34A" },
+  cancelled: { bg: "#FEE2E2", text: "#EF4444" },
 };
-const PAY_COLOR: Record<string, string> = { unpaid: "red", paid: "green", refunded: "orange" };
+const PAY_PILL_STYLE: Record<string, { bg: string; text: string }> = {
+  unpaid: { bg: "#FEE2E2", text: "#EF4444" },
+  paid: { bg: "#DCFCE7", text: "#16A34A" },
+  refunded: { bg: "#FEF3C7", text: "#D97706" },
+};
 
 export default function CashierPage({ params }: { params: Promise<{ tenant_slug: string }> }) {
   const [tenant, setTenant] = useState<Tenant | null>(null);
@@ -1198,12 +1206,26 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
     {
       title: "Status",
       width: 120,
-      render: (_: unknown, r: Order) => (
-        <div className="flex flex-col gap-1">
-          <Tag color={STATUS_COLOR[r.order_status]}>{r.order_status.toUpperCase()}</Tag>
-          <Tag color={PAY_COLOR[r.payment_status]}>{r.payment_status.toUpperCase()}</Tag>
-        </div>
-      ),
+      render: (_: unknown, r: Order) => {
+        const os = STATUS_PILL_STYLE[r.order_status] ?? { bg: "#F1F5F9", text: "#64748B" };
+        const ps = PAY_PILL_STYLE[r.payment_status] ?? { bg: "#F1F5F9", text: "#64748B" };
+        return (
+          <div className="flex flex-col gap-1 items-start">
+            <span
+              className="text-[10px] font-display font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wide"
+              style={{ background: os.bg, color: os.text }}
+            >
+              {r.order_status}
+            </span>
+            <span
+              className="text-[10px] font-display font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wide"
+              style={{ background: ps.bg, color: ps.text }}
+            >
+              {r.payment_status}
+            </span>
+          </div>
+        );
+      },
     },
     {
       title: "Waktu",
@@ -1217,9 +1239,9 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
         const dateStr = orderDate.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
         return (
           <div className="flex flex-col gap-0.5">
-            <span className="text-xs font-bold text-gray-800">{timeStr}</span>
+            <span className="font-mono-num text-xs font-bold text-[#0F172A]">{timeStr}</span>
             {isYesterday && (
-              <span className="text-[10px] font-extrabold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full w-fit flex items-center gap-0.5">
+              <span className="font-mono-num text-[10px] font-bold text-[#D97706] bg-[#FEF3C7] px-2 py-0.5 rounded-full w-fit flex items-center gap-0.5">
                 🗓️ {dateStr}
               </span>
             )}
@@ -1231,7 +1253,7 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
       title: "Total",
       width: 110,
       render: (_: unknown, r: Order) => (
-        <span className="font-semibold text-sm">Rp {r.total_amount.toLocaleString("id-ID")}</span>
+        <span className="font-mono-num font-bold text-sm text-[#0F172A]">Rp {r.total_amount.toLocaleString("id-ID")}</span>
       ),
     },
     {
@@ -1263,7 +1285,8 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                     <Button
                       type="primary"
                       size="small"
-                      style={{ background: "#10b981", borderColor: "#10b981", color: "#fff", fontWeight: 700 }}
+                      className="rounded-full font-display font-bold"
+                      style={{ background: "#16A34A", borderColor: "#16A34A", color: "#fff" }}
                       onClick={() => {
                         setPayModal({ open: true, order: r, autoComplete: true });
                         setPayMethod(r.payment_method || "cash");
@@ -1272,7 +1295,7 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                     >
                       💳 Proses Bayar
                     </Button>
-                    <Button danger size="small" onClick={() => setVoidModal({ open: true, orderId: r.id })}>
+                    <Button danger size="small" className="rounded-full" onClick={() => setVoidModal({ open: true, orderId: r.id })}>
                       Batal
                     </Button>
                   </>
@@ -1308,6 +1331,8 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                       <Button
                         type="primary"
                         size="small"
+                        className="rounded-full font-display font-bold"
+                        style={{ background: "#16A34A", borderColor: "#16A34A", color: "#fff" }}
                         onClick={() => {
                           setPayModal({ open: true, order: r, autoComplete: false });
                           setPayMethod(r.payment_method || "cash");
@@ -1318,11 +1343,12 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                       </Button>
                     )}
 
-                    {/* Tombol Terima / Proses ke Dapur: pesanan yang sudah dibayar (atau belum jika diperbolehkan) dapat diteruskan ke dapur */}
+                    {/* Tombol Terima / Proses ke Dapur */}
                     <Button
                       size="small"
                       loading={submitting[`approve_${r.id}`]}
-                      style={{ background: "#22c55e", color: "#fff", border: "none" }}
+                      className="rounded-full font-display font-semibold"
+                      style={{ background: "var(--tenant-primary)", color: "#fff", border: "none" }}
                       onClick={() =>
                         Modal.confirm({
                           title: "Proses pesanan ini ke dapur?",
@@ -1402,7 +1428,8 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                           <Button
                             type="primary"
                             size="small"
-                            style={{ background: "#10b981", borderColor: "#10b981", color: "#fff" }}
+                            className="rounded-full font-display font-bold"
+                            style={{ background: "#16A34A", borderColor: "#16A34A", color: "#fff" }}
                             onClick={() => {
                               setPayModal({ open: true, order: r, autoComplete: true });
                               setPayMethod(r.payment_method || "cash");
@@ -1420,6 +1447,8 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                       <Button
                         type="default"
                         size="small"
+                        className="rounded-full font-display font-semibold"
+                        style={{ borderColor: "#16A34A", color: "#16A34A" }}
                         onClick={() => {
                           setPayModal({ open: true, order: r, autoComplete: false });
                           setPayMethod(r.payment_method || "cash");
@@ -1498,8 +1527,9 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
       isPosOnly={isPosOnly}
       allowedRoles={["CASHIER", "OWNER", "SUPER_ADMIN"]}
     >
+      <PosThemeProvider primaryColor={tenant.visual_config?.primary_color}>
       <div
-        style={{ minHeight: "100vh", background: "#f1f5f9" }}
+        className="min-h-screen bg-[#F8FAFC]"
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
@@ -1567,36 +1597,35 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
           </div>
         </div>
       )}
-      {/* ─── Header ─── */}
+      {/* ─── Header (Tema 2 Outlet Brand Header) ─── */}
       <header
-        className="px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between shadow-md gap-3"
+        className="px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between shadow-pos-md gap-3"
         style={{ background: "var(--tenant-primary)" }}
       >
         <div className="flex-1 min-w-0">
-          <h1 className="text-white font-bold text-xl leading-none truncate flex items-center gap-2">
+          <h1 className="font-display text-white font-bold text-xl leading-none truncate flex items-center gap-2">
             {tenant.name}
             {isPosOnly && (
-              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-white/20 text-white/90 tracking-wide">🏪 POS</span>
+              <span className="text-[11px] font-display font-bold px-2.5 py-0.5 rounded-full bg-white/20 text-white tracking-wide">🏪 POS</span>
             )}
           </h1>
-          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-            <p className="text-white/70 text-xs">
+          <div className="flex items-center gap-2 mt-1 flex-wrap">
+            <p className="text-white/80 text-xs">
               {isPosOnly ? "Kasir POS" : "Layar Kasir"} · <span className="font-semibold">{new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" })}</span>
             </p>
             {lastSynced && (
-              <span className="text-white/50 text-[10px] font-medium">
+              <span className="font-mono-num text-white/70 text-[10px] font-medium">
                 · Sync {lastSynced.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
               </span>
             )}
           </div>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
-          {/* Manual Sync Button - improved UX */}
           <button
             onClick={handleManualSync}
             disabled={isSyncing}
             title={isSyncing ? "Sedang sinkronisasi..." : "Sinkronkan Data"}
-            className="relative flex items-center gap-1.5 text-white/80 hover:text-white text-xs font-bold border border-white/30 px-3 py-2 rounded-xl hover:bg-white/10 transition-all disabled:opacity-60 overflow-hidden"
+            className="relative flex items-center gap-1.5 text-white hover:bg-white/15 text-xs font-display font-semibold border border-white/30 px-3.5 py-2 rounded-full transition-all disabled:opacity-60 overflow-hidden cursor-pointer"
           >
             {isSyncing ? (
               <>
@@ -1610,11 +1639,10 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
               </>
             )}
           </button>
-          {/* Printer Settings / Status Button */}
           <button
             type="button"
             onClick={() => setPrinterSettingsOpen(true)}
-            className="flex items-center gap-1.5 text-white/80 hover:text-white text-xs font-bold border border-white/30 px-3 py-2 rounded-xl hover:bg-white/10 transition-all"
+            className="flex items-center gap-1.5 text-white hover:bg-white/15 text-xs font-display font-semibold border border-white/30 px-3.5 py-2 rounded-full transition-all cursor-pointer"
             title="Pengaturan Printer Thermal"
           >
             <span>🖨️</span>
@@ -1637,17 +1665,16 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
           {(profile?.role === "OWNER" || profile?.role === "SUPER_ADMIN") && (
             <a
               href="analytics"
-              className="flex items-center gap-1.5 text-white/80 hover:text-white text-sm font-medium border border-white/30 px-3 py-2 rounded-xl hover:bg-white/10 transition-all"
+              className="flex items-center gap-1.5 text-white hover:bg-white/15 text-xs font-display font-semibold border border-white/30 px-3.5 py-2 rounded-full transition-all"
             >
               📊 <span className="hidden sm:inline">Analitik</span>
             </a>
           )}
           <button
             onClick={() => setNewOrderDrawer(true)}
-            className="flex items-center gap-2 font-bold text-sm px-4 py-2 rounded-xl shadow hover:shadow-md active:scale-95 transition-all text-white"
-            style={{ background: "var(--tenant-secondary, var(--tenant-primary))" }}
+            className="flex items-center gap-2 font-display font-bold text-sm px-4 py-2 rounded-full shadow-pos-md active:scale-95 transition-all bg-white text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
           >
-            <span className="text-lg leading-none">＋</span> <span className="hidden sm:inline">Pesanan Baru</span>
+            <span className="text-lg leading-none" style={{ color: "var(--tenant-primary)" }}>＋</span> <span className="hidden sm:inline">Pesanan Baru</span>
           </button>
         </div>
       </header>
@@ -2000,9 +2027,9 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                     <span>Rp {payModal.order.takeaway_fee_amount.toLocaleString("id-ID")}</span>
                   </div>
                 )}
-                <div className="flex justify-between items-center pt-2 border-t font-extrabold text-base text-gray-900">
-                  <span>TOTAL BELANJA</span>
-                  <span style={{ color: "var(--tenant-primary)" }}>
+                <div className="flex justify-between items-center pt-2 border-t border-[#E2E8F0] font-bold text-base text-[#0F172A]">
+                  <span className="font-display">TOTAL BELANJA</span>
+                  <span className="font-mono-num" style={{ color: "var(--tenant-primary)" }}>
                     Rp {payModal.order.total_amount.toLocaleString("id-ID")}
                   </span>
                 </div>
@@ -2011,7 +2038,7 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
 
             {/* ── 2. Pilih Metode Pembayaran ── */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">
+              <label className="block font-display text-xs font-bold uppercase tracking-wider text-[#64748B] mb-2">
                 Pilih Metode Pembayaran
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -2030,13 +2057,21 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                         setCashReceived(payModal.order?.total_amount ?? 0);
                       }
                     }}
-                    className={`p-2.5 rounded-xl border text-center transition-all flex flex-col items-center gap-1 ${payMethod === m.key
-                      ? "border-indigo-600 bg-indigo-50/50 text-indigo-700 shadow-sm ring-2 ring-indigo-500/20"
-                      : "border-gray-200 bg-white hover:bg-gray-50 text-gray-700"
+                    className={`p-2.5 rounded-[12px] border text-center transition-all flex flex-col items-center gap-1 cursor-pointer ${payMethod === m.key
+                      ? "bg-[#F8FAFC] text-[#0F172A] shadow-pos-sm"
+                      : "border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#64748B]"
                       }`}
+                    style={
+                      payMethod === m.key
+                        ? {
+                            borderColor: "var(--tenant-primary)",
+                            boxShadow: "0 0 0 2px var(--tenant-primary)25",
+                          }
+                        : undefined
+                    }
                   >
                     <span className="text-xl">{m.icon}</span>
-                    <span className="text-xs font-bold">{m.label}</span>
+                    <span className="font-display text-xs font-semibold">{m.label}</span>
                   </button>
                 ))}
               </div>
@@ -2116,16 +2151,16 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                 {cashReceived !== null && payModal.order && (
                   <div className="pt-1">
                     {cashReceived >= payModal.order.total_amount ? (
-                      <div className="bg-emerald-500 text-white rounded-xl p-3 flex items-center justify-between shadow-sm">
-                        <span className="text-xs font-bold uppercase tracking-wider opacity-90">KEMBALIAN</span>
-                        <span className="text-xl font-black">
+                      <div className="bg-[#16A34A] text-white rounded-[12px] p-3 flex items-center justify-between shadow-pos-sm">
+                        <span className="font-display text-xs font-bold uppercase tracking-wider opacity-90">KEMBALIAN</span>
+                        <span className="font-mono-num text-xl font-bold">
                           Rp {(cashReceived - payModal.order.total_amount).toLocaleString("id-ID")}
                         </span>
                       </div>
                     ) : (
-                      <div className="bg-rose-500 text-white rounded-xl p-2.5 flex items-center justify-between shadow-sm">
-                        <span className="text-xs font-bold uppercase tracking-wider opacity-90">⚠️ UANG KURANG</span>
-                        <span className="text-base font-extrabold">
+                      <div className="bg-[#EF4444] text-white rounded-[12px] p-2.5 flex items-center justify-between shadow-pos-sm">
+                        <span className="font-display text-xs font-bold uppercase tracking-wider opacity-90">⚠️ UANG KURANG</span>
+                        <span className="font-mono-num text-base font-bold">
                           Rp {(payModal.order.total_amount - cashReceived).toLocaleString("id-ID")}
                         </span>
                       </div>
@@ -2136,13 +2171,13 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
             )}
 
             {/* ── 4. Opsi Print & Submit Buttons ── */}
-            <div className="pt-2 border-t flex flex-col sm:flex-row items-center justify-between gap-3">
-              <label className="flex items-center gap-2 text-xs font-medium text-gray-600 cursor-pointer select-none">
+            <div className="pt-3 border-t border-[#F5F5F5] flex flex-col sm:flex-row items-center justify-between gap-3">
+              <label className="flex items-center gap-2 text-xs font-medium text-[#64748B] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={printOnSubmit}
                   onChange={(e) => setPrintOnSubmit(e.target.checked)}
-                  className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                  className="w-5 h-5 rounded-[6px] accent-[#16A34A] cursor-pointer"
                 />
                 Cetak Struk Belanja setelah pelunasan 🖨️
               </label>
@@ -2150,7 +2185,7 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
               <div className="flex gap-2 w-full sm:w-auto">
                 <Button
                   onClick={() => { setPayModal({ open: false, order: null }); setCashReceived(null); }}
-                  className="flex-1 sm:flex-none"
+                  className="flex-1 sm:flex-none rounded-full"
                 >
                   Batal
                 </Button>
@@ -2158,7 +2193,7 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                   type="default"
                   icon={<span>🖨️</span>}
                   onClick={handlePrintReceipt}
-                  className="flex-1 sm:flex-none"
+                  className="flex-1 sm:flex-none rounded-full"
                 >
                   Struk Only
                 </Button>
@@ -2167,8 +2202,8 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                   loading={submitting["pay"]}
                   disabled={payMethod === "cash" && (cashReceived === null || cashReceived < payModal.order.total_amount)}
                   onClick={handlePayConfirm}
-                  className="flex-1 sm:flex-none font-bold"
-                  style={{ background: payModal.autoComplete ? "#10b981" : undefined, borderColor: payModal.autoComplete ? "#10b981" : undefined }}
+                  className="flex-1 sm:flex-none rounded-full font-display font-bold"
+                  style={{ background: "#16A34A", borderColor: "#16A34A", color: "#fff" }}
                 >
                   {payModal.autoComplete ? "Konfirmasi Lunas & Selesai 🚀" : "Konfirmasi Lunas ✅"}
                 </Button>
@@ -2479,22 +2514,22 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                 }`}
             >
               {/* Search & Category Filter Header */}
-              <div className="p-3 sm:p-4 bg-white border-b shadow-2xs space-y-2.5 flex-shrink-0">
-                {/* Search Bar */}
+              <div className="p-3 sm:p-4 bg-white border-b border-[#E2E8F0] shadow-2xs space-y-2.5 flex-shrink-0">
+                {/* Search Bar (Pill Radius — Tema 2) */}
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#64748B] text-sm">
                     🔍
                   </span>
                   <input
                     value={productSearch}
                     onChange={(e) => setProductSearch(e.target.value)}
                     placeholder="Cari nama menu atau kategori tab..."
-                    className="w-full text-sm pl-9 pr-8 py-2 border rounded-xl bg-gray-50 outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all text-gray-900 placeholder-gray-400"
+                    className="w-full h-[42px] text-sm pl-10 pr-9 border border-[#E2E8F0] rounded-full bg-[#F8FAFC] outline-none focus:bg-white focus:border-[var(--tenant-primary)] focus:ring-2 focus:ring-[var(--tenant-primary)]/15 transition-all text-[#0F172A] placeholder-[#94A3B8]"
                   />
                   {productSearch && (
                     <button
                       onClick={() => setProductSearch("")}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 font-bold text-xs cursor-pointer"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] font-bold text-xs cursor-pointer"
                       title="Hapus pencarian"
                     >
                       ✕
@@ -2502,25 +2537,25 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                   )}
                 </div>
 
-                {/* Category Pills Bar (ikut terfilter saat mencari menu/kategori) */}
+                {/* Category Pills Bar */}
                 {categories.length > 0 && (
                   <div className="flex gap-2 overflow-x-auto pb-1 items-center">
                     <button
                       type="button"
                       onClick={() => setSelectedCat(null)}
-                      className="whitespace-nowrap text-xs font-bold px-3 py-1 rounded-full flex-shrink-0 transition-all border cursor-pointer"
+                      className="whitespace-nowrap font-display text-xs font-semibold px-3.5 py-1.5 rounded-full flex-shrink-0 transition-all border cursor-pointer active:scale-95"
                       style={
                         !selectedCat
                           ? {
                             background: "var(--tenant-primary)",
                             color: "#fff",
                             borderColor: "var(--tenant-primary)",
-                            boxShadow: "0 2px 6px rgba(0,0,0,0.12)",
+                            boxShadow: "0 2px 6px rgba(15,23,42,0.12)",
                           }
-                          : { background: "#fff", color: "#64748b", borderColor: "#e2e8f0" }
+                          : { background: "#F8FAFC", color: "#64748B", borderColor: "#E2E8F0" }
                       }
                     >
-                      Semua ({matchingAllCount})
+                      Semua (<span className="font-mono-num">{matchingAllCount}</span>)
                     </button>
                     {filteredCategories.map((cat) => {
                       const catCount = matchingProductsByCat[cat.id] ?? 0;
@@ -2529,19 +2564,19 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                           key={cat.id}
                           type="button"
                           onClick={() => setSelectedCat(cat.id === selectedCat ? null : cat.id)}
-                          className="whitespace-nowrap text-xs font-bold px-3 py-1 rounded-full flex-shrink-0 transition-all border cursor-pointer"
+                          className="whitespace-nowrap font-display text-xs font-semibold px-3.5 py-1.5 rounded-full flex-shrink-0 transition-all border cursor-pointer active:scale-95"
                           style={
                             selectedCat === cat.id
                               ? {
                                 background: "var(--tenant-primary)",
                                 color: "#fff",
                                 borderColor: "var(--tenant-primary)",
-                                boxShadow: "0 2px 6px rgba(0,0,0,0.12)",
+                                boxShadow: "0 2px 6px rgba(15,23,42,0.12)",
                               }
-                              : { background: "#fff", color: "#64748b", borderColor: "#e2e8f0" }
+                              : { background: "#F8FAFC", color: "#64748B", borderColor: "#E2E8F0" }
                           }
                         >
-                          {cat.name} ({catCount})
+                          {cat.name} (<span className="font-mono-num">{catCount}</span>)
                         </button>
                       );
                     })}
@@ -2584,31 +2619,31 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                 <button
                   type="button"
                   onClick={() => setIsRightPanelOpen(true)}
-                  className="hidden md:flex absolute right-6 bottom-6 z-30 items-center gap-3.5 px-5 py-3.5 rounded-2xl text-white shadow-2xl hover:scale-[1.03] active:scale-95 transition-all cursor-pointer border border-white/20"
+                  className="hidden md:flex absolute right-6 bottom-6 z-30 items-center gap-3.5 px-5 py-3 rounded-full text-white shadow-pos-lg hover:scale-[1.03] active:scale-95 transition-all cursor-pointer border border-white/20"
                   style={{
-                    background: "linear-gradient(135deg, var(--tenant-primary), var(--tenant-secondary, var(--tenant-primary)))",
+                    background: "var(--tenant-primary)",
                   }}
                   title="Buka Tab Pembayaran & Daftar Pesanan"
                 >
-                  <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-white/20 backdrop-blur-xs">
-                    <span className="text-xl">💳</span>
+                  <div className="relative flex items-center justify-center w-9 h-9 rounded-full bg-white/20 backdrop-blur-xs">
+                    <span className="text-lg">💳</span>
                     {cart.length > 0 && (
-                      <span className="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 bg-rose-500 text-white rounded-full text-[10px] font-black flex items-center justify-center border-2 border-white shadow-sm">
+                      <span className="font-mono-num absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 bg-[#DC2626] text-white rounded-full text-[10px] font-bold flex items-center justify-center border-2 border-white shadow-sm">
                         {cart.reduce((s, c) => s + c.quantity, 0)}
                       </span>
                     )}
                   </div>
                   <div className="flex flex-col text-left pr-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-85">
+                    <span className="text-[10px] font-display font-semibold uppercase tracking-wider opacity-85">
                       Buka Tab Pembayaran
                     </span>
-                    <span className="text-sm font-black leading-tight">
+                    <span className="font-mono-num text-sm font-bold leading-tight">
                       {cart.length > 0
                         ? `${cart.reduce((s, c) => s + c.quantity, 0)} Menu · Rp ${cartTotal.toLocaleString("id-ID")}`
                         : "Keranjang & Kasir"}
                     </span>
                   </div>
-                  <span className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center text-sm font-black">
+                  <span className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center text-sm font-bold">
                     ⇤
                   </span>
                 </button>
@@ -2616,18 +2651,18 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
 
               {/* Floating Mobile Cart Bar */}
               {cart.length > 0 && (
-                <div className="p-3 bg-white border-t md:hidden flex-shrink-0 shadow-lg">
+                <div className="p-3 bg-white border-t border-[#E2E8F0] md:hidden flex-shrink-0 shadow-pos-lg">
                   <button
                     type="button"
                     onClick={() => setPosMobileTab("cart")}
-                    className="w-full py-3 rounded-2xl text-white font-bold text-sm flex items-center justify-between px-4 shadow-md active:scale-95 transition-all cursor-pointer"
-                    style={{ background: "var(--tenant-secondary, var(--tenant-primary))" }}
+                    className="w-full h-[48px] rounded-full text-white font-display font-bold text-sm flex items-center justify-between px-5 shadow-pos-md active:scale-95 transition-all cursor-pointer"
+                    style={{ background: "var(--tenant-primary)" }}
                   >
-                    <span className="bg-white/25 px-2 py-0.5 rounded-full text-xs font-extrabold">
+                    <span className="font-mono-num bg-white/25 px-2.5 py-0.5 rounded-full text-xs font-bold">
                       🛒 {cart.reduce((s, c) => s + c.quantity, 0)} Item
                     </span>
                     <span>Lanjut ke Pesanan ➔</span>
-                    <span className="font-black text-sm">
+                    <span className="font-mono-num font-bold text-sm">
                       Rp {cartTotal.toLocaleString("id-ID")}
                     </span>
                   </button>
@@ -2640,13 +2675,13 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
               <div
                 onMouseDown={startDraggingSplit}
                 onTouchStart={startDraggingSplit}
-                className="hidden md:flex flex-col items-center justify-center w-3 bg-gray-200/70 hover:bg-indigo-500 active:bg-indigo-600 cursor-col-resize transition-colors z-20 select-none flex-shrink-0 group relative"
+                className="hidden md:flex flex-col items-center justify-center w-3 bg-[#F1F5F9] hover:bg-[var(--tenant-primary)] active:bg-[var(--tenant-primary)] cursor-col-resize transition-colors z-20 select-none flex-shrink-0 group relative"
                 title="Tahan & geser kiri/kanan untuk mengatur ukuran panel"
               >
                 <div className="flex flex-col gap-1 items-center justify-center py-2 px-0.5 rounded-full">
-                  <span className="w-1 h-1 rounded-full bg-gray-400 group-hover:bg-white transition-colors" />
-                  <span className="w-1 h-4 rounded-full bg-gray-400 group-hover:bg-white transition-colors" />
-                  <span className="w-1 h-1 rounded-full bg-gray-400 group-hover:bg-white transition-colors" />
+                  <span className="w-1 h-1 rounded-full bg-[#94A3B8] group-hover:bg-white transition-colors" />
+                  <span className="w-1 h-4 rounded-full bg-[#94A3B8] group-hover:bg-white transition-colors" />
+                  <span className="w-1 h-1 rounded-full bg-[#94A3B8] group-hover:bg-white transition-colors" />
                 </div>
               </div>
             )}
@@ -2656,25 +2691,25 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
               style={{
                 width: windowWidth >= 768 ? `${rightPanelWidth}%` : "100%",
               }}
-              className={`flex-col min-w-[310px] bg-white h-full border-l border-gray-200 ${posMobileTab === "cart"
+              className={`flex-col min-w-[310px] bg-white h-full border-l border-[#E2E8F0] ${posMobileTab === "cart"
                 ? "flex flex-1 md:flex-none"
                 : isRightPanelOpen
                   ? "hidden md:flex"
                   : "hidden"
                 }`}
             >
-              {/* Right Panel Header: Segmented Toggle (Pesanan vs Pembayaran) */}
-              <div className="px-3.5 py-2.5 border-b bg-gray-50 flex items-center justify-between flex-shrink-0 gap-2">
-                <div className="flex items-center gap-1.5 bg-gray-200/70 p-1 rounded-xl">
+              {/* Right Panel Header: Segmented Pill Toggle (Pesanan vs Pembayaran) */}
+              <div className="px-3.5 py-2.5 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between flex-shrink-0 gap-2">
+                <div className="flex items-center gap-1 bg-[#E2E8F0]/70 p-1 rounded-full">
                   <button
                     type="button"
                     onClick={() => setRightPanelTab("items")}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${rightPanelTab === "items"
-                      ? "bg-white text-gray-900 shadow-xs"
-                      : "text-gray-500 hover:text-gray-800"
+                    className={`px-3.5 py-1.5 rounded-full font-display text-xs font-semibold transition-all cursor-pointer ${rightPanelTab === "items"
+                      ? "bg-white text-[#0F172A] shadow-2xs"
+                      : "text-[#64748B] hover:text-[#0F172A]"
                       }`}
                   >
-                    🛒 Daftar Pesanan ({cart.reduce((s, c) => s + c.quantity, 0)})
+                    🛒 Daftar Pesanan (<span className="font-mono-num">{cart.reduce((s, c) => s + c.quantity, 0)}</span>)
                   </button>
                   <button
                     type="button"
@@ -2684,10 +2719,10 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                       }
                     }}
                     disabled={cart.length === 0}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${rightPanelTab === "payment"
-                      ? "bg-white text-gray-900 shadow-xs"
+                    className={`px-3.5 py-1.5 rounded-full font-display text-xs font-semibold transition-all cursor-pointer ${rightPanelTab === "payment"
+                      ? "bg-white text-[#0F172A] shadow-2xs"
                       : cart.length > 0
-                        ? "text-gray-600 hover:text-gray-900"
+                        ? "text-[#64748B] hover:text-[#0F172A]"
                         : "text-gray-400 opacity-50 cursor-not-allowed"
                       }`}
                   >
@@ -2699,17 +2734,17 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                   <button
                     type="button"
                     onClick={() => setPosMobileTab("menu")}
-                    className="md:hidden text-gray-600 hover:text-gray-900 font-bold text-xs bg-white px-2.5 py-1 rounded-lg border shadow-2xs cursor-pointer"
+                    className="md:hidden text-[#64748B] hover:text-[#0F172A] font-semibold text-xs bg-white px-3 py-1 rounded-full border border-[#E2E8F0] shadow-2xs cursor-pointer"
                   >
                     ← Menu
                   </button>
-                  <span className="font-black text-xs text-gray-900 bg-white border px-2.5 py-1 rounded-lg hidden sm:inline-block">
+                  <span className="font-mono-num font-bold text-xs text-[#0F172A] bg-white border border-[#E2E8F0] px-3 py-1 rounded-full hidden sm:inline-block">
                     Rp {cartTotal.toLocaleString("id-ID")}
                   </span>
                   <button
                     type="button"
                     onClick={() => setIsRightPanelOpen(false)}
-                    className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-gray-600 hover:text-rose-600 bg-white hover:bg-rose-50 border border-gray-200 hover:border-rose-200 shadow-2xs transition-all cursor-pointer"
+                    className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold text-[#64748B] hover:text-[#EF4444] bg-white hover:bg-[#FEE2E2] border border-[#E2E8F0] transition-all cursor-pointer"
                     title="Tutup / Sembunyikan Tab Pembayaran"
                   >
                     <span>⇥</span>
@@ -2830,24 +2865,28 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                       </div>
                     )}
                     {cart.map((item, i) => (
-                      <div key={i} className="bg-white rounded-2xl p-3 border border-gray-200/90 shadow-2xs space-y-2 hover:border-gray-300 transition-all">
-                        {/* Image + Title + Unit Price + Delete Button */}
+                      <div
+                        key={i}
+                        className="min-h-[64px] bg-white rounded-[12px] p-3 border border-[#F5F5F5] shadow-pos-sm space-y-2 transition-all"
+                        style={{ borderLeft: "3px solid var(--tenant-primary)" }}
+                      >
+                        {/* Image (48px square 8px radius) + Title + Unit Price + Delete Button */}
                         <div className="flex items-start justify-between gap-2.5">
                           <div className="flex items-start gap-2.5 flex-1 min-w-0">
                             {item.product.image_urls[0] ? (
-                              <div className="w-12 h-12 flex-shrink-0 rounded-xl overflow-hidden bg-gray-50 border flex items-center justify-center">
-                                <img src={item.product.image_urls[0]} alt={item.product.name} className="w-full h-full object-contain p-0.5" />
+                              <div className="w-12 h-12 flex-shrink-0 rounded-[8px] overflow-hidden bg-[#F8FAFC] border border-[#E2E8F0]">
+                                <img src={item.product.image_urls[0]} alt={item.product.name} className="w-full h-full object-cover" />
                               </div>
                             ) : (
-                              <div className="w-12 h-12 flex-shrink-0 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg font-bold">
+                              <div className="w-12 h-12 flex-shrink-0 rounded-[8px] flex items-center justify-center text-lg font-bold" style={{ background: "var(--tenant-primary)14", color: "var(--tenant-primary)" }}>
                                 🍽️
                               </div>
                             )}
                             <div className="flex-1 min-w-0">
-                              <p className="font-extrabold text-xs leading-tight text-gray-900 line-clamp-2">
+                              <p className="font-display font-semibold text-xs leading-snug text-[#0F172A] line-clamp-2">
                                 {item.product.name}
                               </p>
-                              <p className="text-[11px] font-semibold text-gray-500 mt-0.5">
+                              <p className="font-mono-num text-[11px] font-medium text-[#64748B] mt-0.5">
                                 @ Rp {item.unit_price.toLocaleString("id-ID")}
                               </p>
                             </div>
@@ -2855,26 +2894,26 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                           <button
                             type="button"
                             onClick={() => setCart((prev) => prev.filter((_, idx) => idx !== i))}
-                            className="text-rose-500 hover:text-rose-700 text-[11px] font-bold bg-rose-50 hover:bg-rose-100 px-2 py-0.5 rounded-lg transition-colors flex-shrink-0 cursor-pointer"
+                            className="text-[#EF4444] hover:text-red-700 text-[11px] font-semibold bg-[#FEE2E2] hover:bg-red-200/70 px-2.5 py-0.5 rounded-full transition-colors flex-shrink-0 cursor-pointer"
                           >
                             Hapus
                           </button>
                         </div>
 
-                        {/* Subtotal & Stepper */}
-                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-gray-100">
+                        {/* Subtotal & Pill Stepper */}
+                        <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#F5F5F5]">
                           <div className="flex items-center gap-1">
-                            <span className="text-[11px] text-gray-400 font-medium">Subtotal:</span>
-                            <span className="text-xs font-black text-gray-900">
+                            <span className="text-[11px] text-[#64748B] font-medium">Subtotal:</span>
+                            <span className="font-mono-num text-xs font-bold text-[#0F172A]">
                               Rp {(item.unit_price * item.quantity).toLocaleString("id-ID")}
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-1 bg-gray-100 border border-gray-200 rounded-xl p-0.5">
+                          <div className="flex items-center gap-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-full p-0.5">
                             <button
                               type="button"
                               onClick={() => setCartQty(i, item.quantity - 1)}
-                              className="w-7 h-7 rounded-lg bg-white hover:bg-gray-200 flex items-center justify-center font-black text-gray-700 text-xs leading-none shadow-2xs cursor-pointer"
+                              className="w-6 h-6 rounded-full bg-white hover:bg-[#FEE2E2] hover:text-[#EF4444] flex items-center justify-center font-bold text-[#0F172A] text-xs leading-none shadow-2xs cursor-pointer transition-colors"
                             >
                               -
                             </button>
@@ -2882,12 +2921,12 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                               type="number"
                               value={item.quantity}
                               onChange={(e) => setCartQty(i, parseInt(e.target.value) || 1)}
-                              className="w-8 text-center text-xs font-black bg-transparent outline-none"
+                              className="w-8 text-center font-mono-num text-xs font-bold bg-transparent outline-none text-[#0F172A]"
                             />
                             <button
                               type="button"
                               onClick={() => setCartQty(i, item.quantity + 1)}
-                              className="w-7 h-7 rounded-lg text-white flex items-center justify-center font-black text-xs leading-none shadow-2xs cursor-pointer"
+                              className="w-6 h-6 rounded-full text-white flex items-center justify-center font-bold text-xs leading-none shadow-2xs cursor-pointer active:scale-95"
                               style={{ background: "var(--tenant-primary)" }}
                             >
                               +
@@ -2913,12 +2952,12 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
 
                   {/* Sticky Footer: Total & Lanjut Pembayaran */}
                   {cart.length > 0 && (
-                    <div className="border-t p-3 sm:p-4 bg-white flex-shrink-0 shadow-lg space-y-2">
+                    <div className="border-t border-[#E2E8F0] p-3 sm:p-4 bg-white flex-shrink-0 shadow-pos-lg space-y-2.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs text-gray-500 font-semibold">
-                          Total ({cart.reduce((s, c) => s + c.quantity, 0)} item)
+                        <span className="text-xs text-[#64748B] font-semibold">
+                          Total (<span className="font-mono-num">{cart.reduce((s, c) => s + c.quantity, 0)}</span> item)
                         </span>
-                        <span className="text-base font-black" style={{ color: "var(--tenant-primary)" }}>
+                        <span className="font-mono-num text-base font-bold" style={{ color: "var(--tenant-primary)" }}>
                           Rp {cartTotal.toLocaleString("id-ID")}
                         </span>
                       </div>
@@ -2929,7 +2968,7 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                             type="button"
                             onClick={handleSavePendingOrder}
                             disabled={cart.length === 0 || submitting["createOrder"]}
-                            className="flex-1 py-2.5 px-3 rounded-xl font-bold text-xs border border-gray-200 text-gray-700 bg-gray-50 hover:bg-gray-100 transition-all cursor-pointer truncate"
+                            className="flex-1 h-[42px] px-3 rounded-full font-display font-semibold text-xs border border-[#E2E8F0] text-[#0F172A] bg-[#F8FAFC] hover:bg-[#F1F5F9] transition-all cursor-pointer truncate active:scale-97"
                             title="Simpan pesanan ke daftar antrian tanpa langsung bayar"
                           >
                             Simpan Antrian (Bayar Nanti)
@@ -2938,7 +2977,7 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                         <button
                           type="button"
                           onClick={handleProceedToPayment}
-                          className="flex-1 py-2.5 px-4 rounded-xl font-bold text-white text-xs sm:text-sm transition-all shadow-md flex items-center justify-center gap-2 active:scale-[0.99] cursor-pointer"
+                          className="flex-1 h-[42px] px-4 rounded-full font-display font-bold text-white text-xs sm:text-sm transition-all shadow-pos-md flex items-center justify-center gap-2 active:scale-[0.98] cursor-pointer"
                           style={{ background: "var(--tenant-primary)" }}
                         >
                           <span>Lanjut Pembayaran ➔</span>
@@ -3028,10 +3067,19 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                                 setPosCashReceived(cartTotal);
                               }
                             }}
-                            className={`py-2.5 px-2 rounded-xl border text-center transition-all flex flex-col items-center gap-1 cursor-pointer ${posPayMethod === m.key
-                              ? "border-indigo-600 bg-indigo-50 text-indigo-700 shadow-xs ring-2 ring-indigo-500/30 font-extrabold"
-                              : "border-gray-200 bg-white hover:bg-gray-50 text-gray-700 font-semibold"
+                            className={`py-2.5 px-2 rounded-[12px] border text-center transition-all flex flex-col items-center gap-1 cursor-pointer ${posPayMethod === m.key
+                              ? "shadow-pos-sm font-display font-bold text-[#0F172A]"
+                              : "border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#64748B] font-semibold"
                               }`}
+                            style={
+                              posPayMethod === m.key
+                                ? {
+                                    borderColor: "var(--tenant-primary)",
+                                    boxShadow: "0 0 0 2px var(--tenant-primary)25",
+                                    background: "#F8FAFC",
+                                  }
+                                : undefined
+                            }
                           >
                             <span className="text-xl">{m.icon}</span>
                             <span className="text-xs truncate w-full">{m.label}</span>
@@ -3042,16 +3090,16 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
 
                     {/* 2. Kalkulator Uang Tunai */}
                     {posPayMethod === "cash" && (
-                      <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 space-y-3">
+                      <div className="bg-[#FEF3C7]/45 border border-[#D97706]/30 rounded-[12px] p-3.5 space-y-3">
                         <div className="flex items-center justify-between">
-                          <label className="text-xs font-bold text-amber-900 flex items-center gap-1">
+                          <label className="font-display text-xs font-bold text-[#92400E] flex items-center gap-1">
                             💵 Uang Tunai Diterima
                           </label>
-                          <span className="text-[11px] text-amber-700 font-medium">Klik pecahan cepat</span>
+                          <span className="text-[11px] text-[#B45309] font-medium">Klik pecahan cepat</span>
                         </div>
 
                         <div className="relative flex items-center">
-                          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 font-black text-sm select-none pointer-events-none">
+                          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] font-mono-num font-bold text-sm select-none pointer-events-none">
                             Rp
                           </span>
                           <input
@@ -3070,7 +3118,7 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                                 e.preventDefault();
                               }
                             }}
-                            className="w-full text-lg font-black pl-11 pr-4 py-2.5 border-2 border-gray-300 rounded-xl bg-white outline-none focus:border-amber-500 focus:ring-4 focus:ring-amber-500/15 transition-all text-gray-900"
+                            className="w-full h-[46px] text-lg font-mono-num font-bold pl-11 pr-4 border border-[#E2E8F0] rounded-[12px] bg-white outline-none focus:border-[#16A34A] focus:ring-2 focus:ring-[#16A34A]/15 transition-all text-[#0F172A]"
                           />
                         </div>
 
@@ -3081,9 +3129,9 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                               key={idx}
                               type="button"
                               onClick={() => setPosCashReceived(val)}
-                              className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition-all cursor-pointer ${posCashReceived === val
-                                ? "bg-amber-600 text-white border-amber-600 shadow-xs"
-                                : "bg-white text-amber-900 border-amber-200 hover:bg-amber-100/70"
+                              className={`px-3 py-1 font-mono-num text-xs font-bold rounded-full border transition-all cursor-pointer active:scale-95 ${posCashReceived === val
+                                ? "bg-[#0F172A] text-white border-[#0F172A] shadow-2xs"
+                                : "bg-white text-[#0F172A] border-[#E2E8F0] hover:bg-[#F8FAFC]"
                                 }`}
                             >
                               {val === cartTotal
@@ -3097,16 +3145,16 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                         {posCashReceived !== null && (
                           <div className="pt-1">
                             {posCashReceived >= cartTotal ? (
-                              <div className="bg-emerald-500 text-white rounded-xl px-3 py-2 flex items-center justify-between shadow-xs">
-                                <span className="text-xs font-bold uppercase tracking-wider opacity-90">KEMBALIAN</span>
-                                <span className="text-lg font-black">
+                              <div className="bg-[#16A34A] text-white rounded-[12px] px-3.5 py-2.5 flex items-center justify-between shadow-pos-sm">
+                                <span className="font-display text-xs font-bold uppercase tracking-wider opacity-90">KEMBALIAN</span>
+                                <span className="font-mono-num text-lg font-bold">
                                   Rp {(posCashReceived - cartTotal).toLocaleString("id-ID")}
                                 </span>
                               </div>
                             ) : (
-                              <div className="bg-rose-500 text-white rounded-xl px-3 py-1.5 flex items-center justify-between shadow-xs">
-                                <span className="text-xs font-bold uppercase tracking-wider opacity-90">⚠️ UANG KURANG</span>
-                                <span className="text-sm font-black">
+                              <div className="bg-[#EF4444] text-white rounded-[12px] px-3.5 py-2 flex items-center justify-between shadow-pos-sm">
+                                <span className="font-display text-xs font-bold uppercase tracking-wider opacity-90">⚠️ UANG KURANG</span>
+                                <span className="font-mono-num text-sm font-bold">
                                   Rp {(cartTotal - posCashReceived).toLocaleString("id-ID")}
                                 </span>
                               </div>
@@ -3116,36 +3164,36 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                       </div>
                     )}
 
-                    {/* 3. Checkbox Cetak Struk */}
+                    {/* 3. Checkbox Cetak Struk (20px × 20px, 6px radius — Tema 2) */}
                     <div className="pt-1">
-                      <label className="flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer select-none">
+                      <label className="flex items-center gap-2.5 text-xs font-medium text-[#64748B] cursor-pointer select-none">
                         <input
                           type="checkbox"
                           checked={posPrintReceipt}
                           onChange={(e) => setPosPrintReceipt(e.target.checked)}
-                          className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                          className="w-5 h-5 rounded-[6px] accent-[#16A34A] cursor-pointer"
                         />
                         <span>Cetak Struk Belanja otomatis 🧾</span>
                       </label>
                     </div>
                   </div>
 
-                  {/* Sticky Footer: Selesaikan & Cetak */}
-                  <div className="border-t p-3 sm:p-4 bg-white flex-shrink-0 shadow-lg space-y-2">
+                  {/* Sticky Footer: Selesaikan & Cetak (Fintech Payment Green #16A34A Pill CTA) */}
+                  <div className="border-t border-[#E2E8F0] p-3 sm:p-4 bg-white flex-shrink-0 shadow-pos-lg space-y-2">
                     <button
                       type="button"
                       onClick={handleDirectPosPay}
                       disabled={cart.length === 0 || submitting["createOrder"] || (posPayMethod === "cash" && posCashReceived !== null && posCashReceived < cartTotal)}
-                      className="w-full py-3.5 px-4 rounded-xl font-bold text-white text-sm transition-all shadow-md flex items-center justify-between active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                      className="w-full h-[50px] px-5 rounded-full font-display font-bold text-white text-sm transition-all shadow-pos-md flex items-center justify-between active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                       style={{
-                        background: cart.length > 0 && !submitting["createOrder"] ? "var(--tenant-primary)" : "#94a3b8",
+                        background: cart.length > 0 && !submitting["createOrder"] ? "#16A34A" : "#94A3B8",
                       }}
                     >
                       <div className="flex items-center gap-2">
                         <span className="text-base">⚡</span>
                         <span>{isPosOnly ? "Bayar & Selesaikan" : "Bayar & Masuk Dapur"}</span>
                       </div>
-                      <span className="text-sm font-extrabold bg-white/20 px-2 py-0.5 rounded-lg backdrop-blur-xs">
+                      <span className="font-mono-num text-sm font-bold bg-white/20 px-3 py-0.5 rounded-full backdrop-blur-xs">
                         Rp {cartTotal.toLocaleString("id-ID")}
                       </span>
                     </button>
@@ -3334,13 +3382,14 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
             >
               🖨️ Test Cetak Struk
             </Button>
-            <Button type="primary" onClick={() => setPrinterSettingsOpen(false)} style={{ background: "#09090b" }}>
+            <Button type="primary" onClick={() => setPrinterSettingsOpen(false)} className="rounded-full">
               Selesai
             </Button>
           </div>
         </div>
       </Modal>
     </div>
+    </PosThemeProvider>
   </TenantRoleGuard>
   );
 }

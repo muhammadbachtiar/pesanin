@@ -101,45 +101,44 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 relative overflow-hidden flex flex-col justify-between font-sans selection:bg-indigo-500 selection:text-white text-slate-900">
+    <div className="theme-admin min-h-screen bg-[#F8FAFC] relative overflow-hidden flex flex-col justify-between selection:bg-[#0F172A] selection:text-white text-[#0F172A]">
 
-      {/* ── Soft Ambient Glow Orbs for Depth (Subtle & Elegant) ── */}
-      <div className="absolute top-[-10%] left-[-10%] w-[520px] h-[520px] rounded-full bg-indigo-200/25 blur-[130px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[520px] h-[520px] rounded-full bg-violet-200/20 blur-[130px] pointer-events-none" />
+      {/* ── Crisp Executive Architectural Grid Backdrop ── */}
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#E2E8F0_1px,transparent_1px),linear-gradient(to_bottom,#E2E8F0_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] [mask-image:radial-gradient(ellipse_75%_65%_at_50%_40%,#000_50%,transparent_100%)] opacity-45" />
 
-      {/* ── Main Centered Container (Facebook UX Hierarchy) ── */}
-      <div className="relative flex-1 flex items-center justify-center px-4 sm:px-6 py-12 lg:py-24">
+      {/* ── Main Centered Container ── */}
+      <div className="relative flex-1 flex items-center justify-center px-4 sm:px-6 py-12 lg:py-20">
         <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
 
-          {/* ── Left Column: Brand & Single Clear Tagline ── */}
+          {/* ── Left Column: Brand & Clear Tagline ── */}
           <div className="lg:col-span-7 text-center lg:text-left space-y-4 lg:pr-8">
             <div className="inline-flex items-center gap-3">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-600 to-violet-600 flex items-center justify-center shadow-xl shadow-indigo-500/25 ring-4 ring-indigo-50">
-                <ShopOutlined className="text-white text-2xl font-bold" />
+              <div className="w-12 h-12 rounded-[8px] bg-[#0F172A] flex items-center justify-center shadow-admin-md">
+                <ShopOutlined className="text-white text-xl font-bold" />
               </div>
-              <span className="text-4xl sm:text-5xl font-black text-indigo-600 tracking-tight">
+              <span className="font-headline text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">
                 pesanin
               </span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
-              Sistem Kiosk &amp; POS Pintar untuk <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600">Outlet Modern.</span>
+            <h1 className="font-headline text-3xl sm:text-4xl lg:text-[44px] font-bold text-[#0F172A] tracking-tight leading-[1.15]">
+              Sistem Kiosk &amp; POS Pintar untuk <span className="text-[#059669]">Outlet Modern.</span>
             </h1>
 
-            <p className="text-base sm:text-lg text-slate-600 font-normal leading-relaxed max-w-lg mx-auto lg:mx-0">
+            <p className="text-base sm:text-lg text-[#64748B] font-normal leading-relaxed max-w-lg mx-auto lg:mx-0">
               Kelola transaksi kasir, monitor pesanan dapur, dan kiosk mandiri dalam satu ekosistem realtime yang terintegrasi.
             </p>
           </div>
 
-          {/* ── Right Column: Aesthetic White Card ── */}
+          {/* ── Right Column: Executive Auth Card ── */}
           <div className="lg:col-span-5 w-full max-w-[430px] mx-auto">
-            <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-[0_20px_50px_rgba(15,23,42,0.08),0_1px_3px_rgba(15,23,42,0.05)] border border-slate-200/60 p-7 sm:p-9 space-y-6">
+            <div className="bg-white rounded-[12px] shadow-admin-lg border border-[#E2E8F0] p-7 sm:p-8 space-y-6">
 
               <div>
-                <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
+                <h2 className="font-headline text-xl font-bold text-[#0F172A] tracking-tight">
                   Selamat Datang
                 </h2>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-[#64748B] mt-1">
                   Masuk menggunakan email outlet atau akun manajemen Anda.
                 </p>
               </div>
@@ -148,12 +147,12 @@ export default function LoginPage() {
 
                 {/* Email Input */}
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider block">
+                  <label className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">
                     Alamat Email
                   </label>
                   <div className="relative group">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors pointer-events-none">
-                      <MailOutlined className="text-base" />
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] group-focus-within:text-[#0F172A] transition-colors pointer-events-none">
+                      <MailOutlined className="text-sm" />
                     </span>
                     <input
                       type="email"
@@ -162,19 +161,19 @@ export default function LoginPage() {
                       required
                       autoComplete="email"
                       placeholder="kasir@restoran.com"
-                      className="w-full pl-10 pr-4 py-3.5 rounded-xl border border-slate-200 bg-slate-50/60 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-600 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all font-medium text-sm"
+                      className="w-full h-[42px] pl-10 pr-4 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#0F172A] focus:ring-2 focus:ring-[#0F172A]/10 outline-none transition-all font-medium text-sm"
                     />
                   </div>
                 </div>
 
                 {/* Password Input */}
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider block">
+                  <label className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">
                     Kata Sandi
                   </label>
                   <div className="relative group">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors pointer-events-none">
-                      <LockOutlined className="text-base" />
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] group-focus-within:text-[#0F172A] transition-colors pointer-events-none">
+                      <LockOutlined className="text-sm" />
                     </span>
                     <input
                       type={showPassword ? "text" : "password"}
@@ -183,12 +182,12 @@ export default function LoginPage() {
                       required
                       autoComplete="current-password"
                       placeholder="••••••••"
-                      className="w-full pl-10 pr-11 py-3.5 rounded-xl border border-slate-200 bg-slate-50/60 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-600 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all font-medium text-sm"
+                      className="w-full h-[42px] pl-10 pr-11 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#0F172A] focus:ring-2 focus:ring-[#0F172A]/10 outline-none transition-all font-medium text-sm"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1 cursor-pointer"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] transition-colors p-1 cursor-pointer"
                       aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                     >
                       {showPassword ? (
@@ -207,7 +206,7 @@ export default function LoginPage() {
                       initial={{ opacity: 0, y: -6, scale: 0.98 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                      className="p-3 rounded-xl border border-rose-200 bg-rose-50/80 text-rose-800 text-xs font-semibold flex items-center gap-2"
+                      className="p-3 rounded-[8px] border border-red-200 bg-red-50 text-[#EF4444] text-xs font-semibold flex items-center gap-2"
                     >
                       <span>⚠️</span>
                       <span>{error}</span>
@@ -219,7 +218,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 active:from-indigo-700 active:to-indigo-800 text-white font-bold text-sm shadow-lg shadow-indigo-600/25 hover:shadow-indigo-600/35 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 flex items-center justify-center gap-2 mt-2"
+                  className="w-full h-[46px] rounded-[8px] bg-[#0F172A] hover:bg-[#020617] text-white font-semibold text-sm shadow-admin-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
                 >
                   {loading ? (
                     <>
@@ -241,19 +240,19 @@ export default function LoginPage() {
               {/* Divider */}
               <div className="relative my-5">
                 <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-200/80" />
+                  <div className="w-full border-t border-[#E2E8F0]" />
                 </div>
-                <div className="relative flex justify-center text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="relative flex justify-center text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                   <span className="bg-white px-3">atau</span>
                 </div>
               </div>
 
-              {/* Secondary Button: Modal Cari Outlet (FB style "Create new account") */}
+              {/* Secondary Button: Modal Cari Outlet */}
               <div>
                 <button
                   type="button"
                   onClick={() => setShowFinderModal(true)}
-                  className="w-full py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100/80 active:bg-emerald-100 text-emerald-800 font-bold text-sm border border-emerald-200/70 shadow-sm hover:border-emerald-300 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full h-[44px] rounded-[8px] bg-[#059669]/10 hover:bg-[#059669]/15 text-[#059669] font-semibold text-sm border border-[#059669]/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>🔍 Cari Outlet Saya (PIN Cepat)</span>
                 </button>
@@ -262,9 +261,9 @@ export default function LoginPage() {
             </div>
 
             {/* Platform Admin Note below card */}
-            <div className="text-center text-xs text-slate-500 mt-6">
+            <div className="text-center text-xs text-[#64748B] mt-6">
               Pengelola platform?{" "}
-              <Link href="/admin-login" className="font-bold text-slate-700 hover:text-indigo-600 hover:underline transition-colors">
+              <Link href="/admin-login" className="font-semibold text-[#0F172A] hover:text-[#059669] hover:underline transition-colors">
                 Masuk Admin Platform &rarr;
               </Link>
             </div>
@@ -274,7 +273,7 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* ── Modal Cari Outlet (Popup Dialog seperti Facebook Dialog) ── */}
+      {/* ── Modal Cari Outlet ── */}
       <AnimatePresence>
         {showFinderModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -283,23 +282,23 @@ export default function LoginPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShowFinderModal(false)}
-              className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm"
+              className="absolute inset-0 bg-[#0F172A]/40 backdrop-blur-xs"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 12 }}
-              className="relative bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-lg w-full p-6 sm:p-7 z-10 space-y-4"
+              className="relative bg-white rounded-[12px] shadow-admin-lg border border-[#E2E8F0] max-w-lg w-full p-6 sm:p-7 z-10 space-y-4"
             >
-              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
                 <div>
-                  <h3 className="text-lg font-extrabold text-slate-900 tracking-tight">Cari Outlet Restoran</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Pilih outlet Anda untuk login via PIN Cepat atau Kiosk</p>
+                  <h3 className="font-headline text-lg font-bold text-[#0F172A] tracking-tight">Cari Outlet Restoran</h3>
+                  <p className="text-xs text-[#64748B] mt-0.5">Pilih outlet Anda untuk login via PIN Cepat atau Kiosk</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowFinderModal(false)}
-                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-700 transition-colors cursor-pointer text-xs font-bold"
+                  className="w-8 h-8 rounded-[8px] bg-[#F8FAFC] hover:bg-[#E2E8F0] flex items-center justify-center text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer text-xs font-bold"
                   aria-label="Tutup dialog"
                 >
                   <CloseOutlined />
@@ -313,7 +312,7 @@ export default function LoginPage() {
       </AnimatePresence>
 
       {/* ── Simple Minimal Footer ── */}
-      <footer className="py-6 px-4 text-center text-xs text-slate-400 border-t border-slate-200/50 bg-white/40">
+      <footer className="py-5 px-4 text-center text-xs text-[#64748B] border-t border-[#E2E8F0] bg-white">
         Pesanin F&amp;B Platform &copy; 2026. All rights reserved.
       </footer>
 

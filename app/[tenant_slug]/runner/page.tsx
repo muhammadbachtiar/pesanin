@@ -265,55 +265,58 @@ export default function RunnerPage({ params }: { params: Promise<{ tenant_slug: 
         }}
         className="flex flex-col"
       >
-      {/* Header */}
+      {/* Header (Tema 2 Operational Ticket Variant) */}
       <header
         className="px-4 sm:px-6 py-4 border-b flex flex-wrap items-center justify-between gap-4 sticky top-0 z-50 shadow-md"
-        style={{ borderColor: "var(--color-dark-border, #334155)", background: "#1e293b" }}
+        style={{ borderColor: "#334155", background: "#1E293B" }}
       >
         <div>
-          <h1 className="font-extrabold text-xl leading-none text-white tracking-wide">
+          <h1 className="font-display font-bold text-xl leading-none text-white tracking-wide">
             {tenant.name}
           </h1>
-          <p className="text-xs sm:text-sm mt-1" style={{ color: "#94a3b8" }}>
-            Layar Pelayan &amp; Runner — <span className="font-bold text-emerald-400">{readyOrders.length}</span> siap diantar
+          <p className="text-xs sm:text-sm mt-1 text-[#94A3B8]">
+            Layar Pelayan &amp; Runner — <span className="font-mono-num font-bold text-[#4ADE80]">{readyOrders.length}</span> siap diantar
           </p>
         </div>
 
-        {/* Tab / Board Controls */}
+        {/* Tab / Board Controls (Pill Segmented — Tema 2) */}
         <div className="flex items-center gap-3">
           {layoutMode === "tab" && (
-            <div className="flex items-center bg-slate-900/80 p-1 rounded-xl border border-slate-700">
+            <div className="flex items-center bg-[#0F172A] p-1 rounded-full border border-[#334155]">
               <button
                 onClick={() => setActiveTab("cooking")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === "cooking"
-                    ? "bg-indigo-600 text-white shadow-md"
-                    : "text-slate-400 hover:text-white"
+                className={`px-3.5 py-1.5 rounded-full font-display text-xs font-semibold transition-all cursor-pointer ${activeTab === "cooking"
+                    ? "text-white shadow-md"
+                    : "text-[#94A3B8] hover:text-white"
                   }`}
+                style={activeTab === "cooking" ? { background: "var(--tenant-primary)" } : undefined}
               >
-                Dimasak ({cookingOrders.length})
+                Dimasak (<span className="font-mono-num">{cookingOrders.length}</span>)
               </button>
               <button
                 onClick={() => setActiveTab("ready")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all relative ${activeTab === "ready"
-                    ? "bg-indigo-600 text-white shadow-md"
-                    : "text-slate-400 hover:text-white"
+                className={`px-3.5 py-1.5 rounded-full font-display text-xs font-semibold transition-all relative cursor-pointer ${activeTab === "ready"
+                    ? "text-white shadow-md"
+                    : "text-[#94A3B8] hover:text-white"
                   }`}
+                style={activeTab === "ready" ? { background: "var(--tenant-primary)" } : undefined}
               >
-                Siap ({readyOrders.length})
+                Siap (<span className="font-mono-num">{readyOrders.length}</span>)
                 {readyOrders.length > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 bg-emerald-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-black animate-pulse">
+                  <span className="font-mono-num absolute -top-1.5 -right-1.5 bg-[#16A34A] text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-bold animate-pulse">
                     {readyOrders.length}
                   </span>
                 )}
               </button>
               <button
                 onClick={() => setActiveTab("completed")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === "completed"
-                    ? "bg-indigo-600 text-white shadow-md"
-                    : "text-slate-400 hover:text-white"
+                className={`px-3.5 py-1.5 rounded-full font-display text-xs font-semibold transition-all cursor-pointer ${activeTab === "completed"
+                    ? "text-white shadow-md"
+                    : "text-[#94A3B8] hover:text-white"
                   }`}
+                style={activeTab === "completed" ? { background: "var(--tenant-primary)" } : undefined}
               >
-                Selesai ({completedOrders.length})
+                Selesai (<span className="font-mono-num">{completedOrders.length}</span>)
               </button>
             </div>
           )}
@@ -355,7 +358,7 @@ export default function RunnerPage({ params }: { params: Promise<{ tenant_slug: 
               title="🚀 Siap Diantar"
               subtitle={`${readyOrders.length} pesanan siap saji`}
               bgColor="bg-slate-900/70"
-              borderColor="border-indigo-950/40"
+              borderColor="border-emerald-900/50"
               highlight
             >
               <OrderList
@@ -559,10 +562,10 @@ function OrderCard({ order, type, loading, isUndoing, onServe, onUndo }: OrderCa
       initial={{ opacity: 0, y: 15, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.18 } }}
-      className={`p-4 rounded-xl border flex flex-col justify-between gap-4 shadow-md transition-all ${isUndoing
+      className={`p-4 rounded-[12px] border flex flex-col justify-between gap-4 shadow-md transition-all ${isUndoing
           ? "border-emerald-700 bg-emerald-950/20"
           : type === "ready"
-            ? "border-slate-700 bg-slate-800 hover:border-indigo-500/40"
+            ? "border-slate-700 bg-slate-800 hover:border-emerald-500/40"
             : type === "completed"
               ? "border-slate-800 bg-slate-900/70 opacity-80"
               : "border-slate-800 bg-slate-850"
@@ -574,37 +577,37 @@ function OrderCard({ order, type, loading, isUndoing, onServe, onUndo }: OrderCa
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span
-                className="text-2xl font-black leading-none"
+                className="font-mono-num text-2xl font-bold leading-none"
                 style={{ color: "#38bdf8" }}
               >
                 #{order.queue_number}
               </span>
               {customerName && (
-                <span className="text-xs font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
                   👤 {customerName}
                 </span>
               )}
             </div>
             {order.table_number ? (
-              <span className="inline-block mt-1.5 text-xs font-bold px-2 py-0.5 rounded border border-blue-500/30 bg-blue-500/10 text-blue-400">
+              <span className="font-mono-num inline-block mt-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full border border-blue-500/30 bg-blue-500/10 text-blue-400">
                 🪑 Meja {order.table_number}
               </span>
             ) : (
-              <span className="inline-block mt-1.5 text-xs font-bold px-2 py-0.5 rounded border border-amber-500/30 bg-amber-500/10 text-amber-400">
+              <span className="inline-block mt-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-400">
                 🥡 Takeaway
               </span>
             )}
           </div>
           <div className="text-right">
             <span
-              className={`text-[10px] px-2 py-0.5 rounded-full font-bold tracking-wide uppercase ${order.payment_status === "paid"
-                  ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                  : "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+              className={`font-display text-[10px] px-2.5 py-0.5 rounded-full font-bold tracking-wide uppercase ${order.payment_status === "paid"
+                  ? "bg-[#DCFCE7] text-[#16A34A]"
+                  : "bg-[#FEE2E2] text-[#EF4444]"
                 }`}
             >
               {order.payment_status === "paid" ? "LUNAS" : "UNPAID"}
             </span>
-            <p className="text-[10px] text-slate-400 font-medium mt-1">
+            <p className="font-mono-num text-[10px] text-slate-400 font-medium mt-1">
               {cookedCount}/{totalItems} Siap
             </p>
           </div>
@@ -617,7 +620,7 @@ function OrderCard({ order, type, loading, isUndoing, onServe, onUndo }: OrderCa
             return (
               <div
                 key={item.id}
-                className={`flex items-start gap-2.5 p-2 rounded-lg border transition-all ${isItemCooked
+                className={`flex items-start gap-2.5 p-2.5 rounded-[12px] border transition-all ${isItemCooked
                     ? "bg-emerald-950/20 border-emerald-950/60 text-slate-350"
                     : "bg-slate-900/35 border-slate-800/80 text-slate-100"
                   }`}
@@ -634,8 +637,8 @@ function OrderCard({ order, type, loading, isUndoing, onServe, onUndo }: OrderCa
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className={`font-semibold text-xs leading-normal ${isItemCooked ? "line-through text-slate-400" : ""}`}>
-                    <span className="text-indigo-400 font-bold mr-1">{item.quantity}×</span>
+                  <p className={`font-display font-semibold text-xs leading-normal ${isItemCooked ? "line-through text-slate-400" : ""}`}>
+                    <span className="font-mono-num text-sky-400 font-bold mr-1.5">{item.quantity}×</span>
                     {item.product_name_snapshot}
                   </p>
                   {item.selected_variants?.map((v, vi) => (
@@ -644,7 +647,7 @@ function OrderCard({ order, type, loading, isUndoing, onServe, onUndo }: OrderCa
                     </p>
                   ))}
                   {item.notes && (
-                    <span className="inline-block text-[10px] mt-1 px-1.5 py-0.5 rounded bg-amber-900/40 text-amber-400 border border-amber-800/40 font-medium">
+                    <span className="inline-block text-[10px] mt-1 px-2 py-0.5 rounded-[6px] bg-amber-900/40 text-amber-400 border border-amber-800/40 font-medium">
                       📝 {item.notes}
                     </span>
                   )}
@@ -656,19 +659,19 @@ function OrderCard({ order, type, loading, isUndoing, onServe, onUndo }: OrderCa
 
         {/* Customer Notes */}
         {cleanNotes && (
-          <div className="mt-3 p-2 rounded-lg border border-slate-800 bg-slate-900/50 text-xs text-slate-300">
+          <div className="mt-3 p-2.5 rounded-[8px] border border-slate-800 bg-slate-900/50 text-xs text-slate-300">
             <span className="font-semibold text-slate-400">Catatan:</span> {cleanNotes}
           </div>
         )}
 
         {/* Footer info: elapsed time */}
-        <div className="mt-3 flex items-center justify-between text-[10px] text-slate-400">
+        <div className="mt-3 flex items-center justify-between font-mono-num text-[10px] text-slate-400">
           <span>{new Date(order.created_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</span>
           <span className="font-medium">{elapsed}</span>
         </div>
       </div>
 
-      {/* Action Buttons */}
+      {/* Action Buttons (Pill CTA — Tema 2) */}
       <div className="border-t border-slate-700/50 pt-3 mt-1">
         {isUndoing ? (
           <UndoTimer onUndo={() => onUndo(order)} />
@@ -678,10 +681,10 @@ function OrderCard({ order, type, loading, isUndoing, onServe, onUndo }: OrderCa
               <button
                 onClick={() => onServe(order)}
                 disabled={loading}
-                className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 shadow-md flex items-center justify-center gap-1.5 ${order.order_type === "dine_in"
-                    ? "bg-amber-600 hover:bg-amber-500 text-white"
+                className={`flex-1 h-[42px] px-4 rounded-full font-display text-xs font-bold transition-all active:scale-95 shadow-md flex items-center justify-center gap-1.5 cursor-pointer ${order.order_type === "dine_in"
+                    ? "bg-[#D97706] hover:bg-amber-600 text-white"
                     : order.payment_status === "paid"
-                    ? "bg-emerald-600 hover:bg-emerald-500 text-white"
+                    ? "bg-[#16A34A] hover:bg-[#15803D] text-white"
                     : "bg-slate-700 text-rose-300 border border-rose-500/40"
                   }`}
               >
@@ -733,9 +736,9 @@ function UndoTimer({ onUndo }: { onUndo: () => void }) {
       </div>
       <button
         onClick={onUndo}
-        className="w-full py-1.5 rounded-xl text-xs font-bold border border-slate-700 bg-slate-850 text-amber-300 hover:bg-slate-800 transition-colors flex items-center justify-center gap-1.5"
+        className="w-full h-[36px] rounded-full text-xs font-display font-bold border border-slate-700 bg-slate-850 text-amber-300 hover:bg-slate-800 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
       >
-        <span>↩️</span> Batalkan Pengantaran ({remaining}s)
+        <span>↩️</span> Batalkan Pengantaran (<span className="font-mono-num">{remaining}s</span>)
       </button>
     </div>
   );
