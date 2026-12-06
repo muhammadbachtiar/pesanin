@@ -93,6 +93,11 @@ async function runPatch() {
   const sql = postgres(connectionString, { ssl: "require", max: 1, connect_timeout: 10 });
 
   try {
+    // PATCH 1 — Pastikan ENUM user_role memiliki nilai RUNNER
+    console.log("🚀 Menjalankan migrasi PATCH 1: enum user_role ('RUNNER')...");
+    await sql`ALTER TYPE public.user_role ADD VALUE IF NOT EXISTS 'RUNNER';`;
+    console.log("✅ Enum user_role siap (termasuk 'RUNNER')");
+
     console.log("🚀 Menjalankan migrasi kolom discount_price...");
     await sql`
       ALTER TABLE public.products 

@@ -35,6 +35,8 @@ import { TenantRoleGuard } from "@/components/auth/TenantRoleGuard";
 import { ExecutiveThemeProvider } from "@/components/ThemeProviders";
 import ImageUploadField from "@/components/ImageUploadField";
 import { supabase } from "@/lib/supabase";
+import { getAssignableRolesForTarget, normalizeBusinessLogic } from "@/lib/businessRules";
+import { PIN_ELIGIBLE_ROLES } from "@/lib/rolePaths";
 import type {
   Tenant,
   Category,
@@ -465,16 +467,29 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
     try {
       const values = await staffForm.validateFields();
       if (!tenant) return;
+      const isPosOnly = normalizeBusinessLogic(tenant.business_logic).pos_only;
+      const allowedRoles = getAssignableRolesForTarget({
+        requesterRole: "OWNER",
+        isPlatform: false,
+        isPosOnly,
+      });
+      const selectedRole = values.role as UserRole;
+      if (!allowedRoles.includes(selectedRole)) {
+        message.error("Role yang dipilih tidak diizinkan untuk mode operasional outlet ini");
+        return;
+      }
+
       lockRef.current["createStaff"] = true;
       setStaffSubmitting(true);
 
+      const trimmedPin = typeof values.pin === "string" ? values.pin.trim() : "";
       const res = await createStaffAccount({
-        fullName: values.fullName,
-        role: values.role as UserRole,
-        email: values.email,
+        fullName: (values.fullName ?? "").trim(),
+        role: selectedRole,
+        email: values.email.trim(),
         password: values.password,
         tenantId: tenant.id,
-        pin: values.pin || undefined,
+        pin: trimmedPin && PIN_ELIGIBLE_ROLES.includes(selectedRole) ? trimmedPin : undefined,
       });
 
       if (!res.success) {
@@ -482,7 +497,11 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
         return;
       }
 
-      message.success(`Akun ${ROLE_LABEL[values.role as UserRole]} berhasil dibuat!`);
+      if (res.warning) {
+        message.warning(res.warning);
+      } else {
+        message.success(`Akun ${ROLE_LABEL[values.role as UserRole]} berhasil dibuat!`);
+      }
       staffForm.resetFields();
       setStaffModalOpen(false);
       await loadData(tenant.id);
@@ -1226,7 +1245,7 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
                           <div className="flex justify-between sm:block py-1">
                             <span className="text-gray-500 block">Mode Penomoran:</span>
                             <span className="font-bold uppercase text-gray-900">
-                              {tenant.business_logic?.numbering === "table" ? "Nomor Meja" : "Nomor Antrian"}
+                              {!tenant.business_logic?.pos_only && tenant.business_logic?.numbering === "table" ? "Nomor Meja" : "Nomor Antrian"}
                             </span>
                           </div>
                         </div>
@@ -1243,26 +1262,42 @@ export default function TenantAdminPage({ params }: { params: Promise<{ tenant_s
         <Modal
           title={<span className="font-bold text-base">＋ Buat Akun Staf Outlet Baru</span>}
           open={staffModalOpen}
-          onCancel={() => setStaffModalOpen(false)}
+          onCancel={() => { setStaffModalOpen(false); staffForm.resetFields(); }}
           onOk={handleCreateStaff}
           confirmLoading={staffSubmitting}
           okText="Simpan Akun"
           cancelText="Batal"
+          destroyOnHidden
         >
           <Form form={staffForm} layout="vertical" className="pt-2">
             <Form.Item name="fullName" label="Nama Lengkap Staf" rules={[{ required: true, message: "Wajib diisi" }]}>
               <Input placeholder="Contoh: Budi Kasir" />
             </Form.Item>
 
-            <Form.Item name="role" label="Role / Peran Staf" rules={[{ required: true, message: "Pilih peran staf" }]}>
+            <Form.Item
+              name="role"
+              label="Role / Peran Staf"
+              rules={[{ required: true, message: "Pilih peran staf" }]}
+              extra={
+                normalizeBusinessLogic(tenant.business_logic).pos_only
+                  ? "Mode POS-Only aktif: hanya role Kasir yang tersedia (tanpa Dapur & Runner)."
+                  : "Mode Full aktif: mendukung Kasir, Dapur, dan Runner."
+              }
+            >
               <Select placeholder="Pilih Role">
-                <Select.Option value="CASHIER">Kasir (CASHIER)</Select.Option>
-                {!tenant.business_logic?.pos_only && (
-                  <>
-                    <Select.Option value="KITCHEN">Dapur (KITCHEN)</Select.Option>
-                    <Select.Option value="RUNNER">Runner / Pelayan (RUNNER)</Select.Option>
-                  </>
-                )}
+                {getAssignableRolesForTarget({
+                  requesterRole: "OWNER",
+                  isPlatform: false,
+                  isPosOnly: normalizeBusinessLogic(tenant.business_logic).pos_only,
+                }).map((r) => (
+                  <Select.Option key={r} value={r}>
+                    {r === "CASHIER"
+                      ? "Kasir (CASHIER)"
+                      : r === "KITCHEN"
+                        ? "Dapur (KITCHEN)"
+                        : "Runner / Pelayan (RUNNER)"}
+                  </Select.Option>
+                ))}
               </Select>
             </Form.Item>
 

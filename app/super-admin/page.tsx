@@ -29,7 +29,22 @@ import {
 import { useRouter } from "next/navigation";
 import ImageUploadField from "@/components/ImageUploadField";
 import { ExecutiveThemeProvider } from "@/components/ThemeProviders";
+import {
+  normalizeBusinessLogic,
+  getAssignableRolesForTarget,
+} from "@/lib/businessRules";
+import { PIN_ELIGIBLE_ROLES } from "@/lib/rolePaths";
 import type { Tenant, Category, Product, BusinessLogic, FinanceConfig, ReceiptConfig, ManualPaymentChannel, UserRole } from "@/types";
+
+const PLATFORM_TENANT_SENTINEL = "__PLATFORM__";
+
+const ROLE_OPTION_META: Record<UserRole, string> = {
+  OWNER: "🏢 Admin Outlet (Owner)",
+  CASHIER: "🏪 Kasir",
+  KITCHEN: "👨‍🍳 Dapur",
+  RUNNER: "🏃 Runner",
+  SUPER_ADMIN: "👑 Super Admin (Platform)",
+};
 
 const STEPS = ["Identitas & Branding", "Konfigurasi Bisnis", "Akun Owner", "Review & Selesai"];
 
@@ -131,38 +146,62 @@ export default function SuperAdminPage() {
 
   const loadStaff = useCallback(async (tenantId: string | null) => {
     setStaffLoading(true);
-    if (tenantId) {
-      const data = await getStaffByTenant(tenantId);
+    try {
+      const data = tenantId ? await getStaffByTenant(tenantId) : await getAllStaff();
       setStaffList(data);
-    } else {
-      // Load semua tenant satu per satu dan gabungkan (Super Admin)
-      const all: StaffListItem[] = [];
-      for (const t of tenants) {
-        const data = await getStaffByTenant(t.id);
-        all.push(...data);
-      }
-      setStaffList(all);
+    } finally {
+      setStaffLoading(false);
     }
-    setStaffLoading(false);
-  }, [tenants]);
+  }, []);
 
-  const handleCreateStaff = async (values: { email: string; password: string; fullName: string; role: UserRole; tenantId: string }) => {
+  const handleCreateStaff = async (values: {
+    email: string;
+    password: string;
+    fullName: string;
+    role: UserRole;
+    tenantId: string;
+    pin?: string;
+  }) => {
     if (staffSaving || lockRef.current["createStaff"]) return;
+    const resolvedTenantId =
+      values.tenantId === PLATFORM_TENANT_SENTINEL ? null : values.tenantId || null;
+    const selectedTenant = resolvedTenantId
+      ? tenants.find((t) => t.id === resolvedTenantId)
+      : null;
+    const isPosOnly = selectedTenant
+      ? normalizeBusinessLogic(selectedTenant.business_logic).pos_only
+      : false;
+    const allowedRoles = getAssignableRolesForTarget({
+      requesterRole: "SUPER_ADMIN",
+      isPlatform: !resolvedTenantId,
+      isPosOnly,
+    });
+    if (!allowedRoles.includes(values.role)) {
+      message.error("Role yang dipilih tidak sesuai dengan mode outlet/platform yang dipilih");
+      return;
+    }
+
     lockRef.current["createStaff"] = true;
     setStaffSaving(true);
     try {
+      const trimmedPin = values.pin?.trim();
       const result = await createStaffAccount({
-        email: values.email,
+        email: values.email.trim(),
         password: values.password,
-        fullName: values.fullName,
+        fullName: values.fullName?.trim() ?? "",
         role: values.role,
-        tenantId: values.tenantId || null,
+        tenantId: resolvedTenantId,
+        pin: trimmedPin && PIN_ELIGIBLE_ROLES.includes(values.role) ? trimmedPin : undefined,
       });
       if (!result.success) {
         message.error(result.error ?? "Gagal membuat akun");
         return;
       }
-      message.success("Akun staf berhasil dibuat!");
+      if (result.warning) {
+        message.warning(result.warning);
+      } else {
+        message.success("Akun staf berhasil dibuat!");
+      }
       setStaffModalOpen(false);
       staffForm.resetFields();
       await loadStaff(staffTenantFilter);
@@ -234,6 +273,7 @@ export default function SuperAdminPage() {
 
   const openEdit = (t: Tenant) => {
     setEditingTenant(t);
+    const bl = normalizeBusinessLogic(t.business_logic);
     const qrisChannel = t.manual_payment_channels?.find((c) => c.type === "qris_static");
     const qrisImageUrl = qrisChannel?.image_url ?? "";
     setWizardData({
@@ -242,15 +282,15 @@ export default function SuperAdminPage() {
       logo_url: t.logo_url ?? "",
       qris_image_url: qrisImageUrl,
       primary_color: t.visual_config.primary_color, secondary_color: t.visual_config.secondary_color,
-      payment_timing: t.business_logic.payment_timing, payment_mode: t.business_logic.payment_mode,
-      numbering: t.business_logic.numbering, require_cashier_verification: t.business_logic.require_cashier_verification,
-      pos_only: t.business_logic.pos_only ?? false,
+      payment_timing: bl.payment_timing, payment_mode: bl.payment_mode,
+      numbering: bl.numbering, require_cashier_verification: bl.require_cashier_verification,
+      pos_only: bl.pos_only ?? false,
       tax_percentage: t.finance_config.tax_percentage, service_charge_percentage: t.finance_config.service_charge_percentage,
       takeaway_fee: t.finance_config.takeaway_fee,
       receipt_header: t.receipt_config.header_text, receipt_footer: t.receipt_config.footer_text,
     });
     step1Form.setFieldsValue({ name: t.name, slug: t.slug, subtitle: t.subtitle, description: t.description, logo_url: t.logo_url, primary_color: t.visual_config.primary_color, secondary_color: t.visual_config.secondary_color });
-    step2Form.setFieldsValue({ payment_timing: t.business_logic.payment_timing, payment_mode: t.business_logic.payment_mode, qris_image_url: qrisImageUrl, numbering: t.business_logic.numbering, require_cashier_verification: t.business_logic.require_cashier_verification, pos_only: t.business_logic.pos_only ?? false, tax_percentage: t.finance_config.tax_percentage, service_charge_percentage: t.finance_config.service_charge_percentage, takeaway_fee: t.finance_config.takeaway_fee, receipt_header: t.receipt_config.header_text, receipt_footer: t.receipt_config.footer_text });
+    step2Form.setFieldsValue({ payment_timing: bl.payment_timing, payment_mode: bl.payment_mode, qris_image_url: qrisImageUrl, numbering: bl.numbering, require_cashier_verification: bl.require_cashier_verification, pos_only: bl.pos_only ?? false, tax_percentage: t.finance_config.tax_percentage, service_charge_percentage: t.finance_config.service_charge_percentage, takeaway_fee: t.finance_config.takeaway_fee, receipt_header: t.receipt_config.header_text, receipt_footer: t.receipt_config.footer_text });
     setWizardStep(0);
     setWizardOpen(true);
   };
@@ -278,7 +318,13 @@ export default function SuperAdminPage() {
     subtitle: d.subtitle || null, description: d.description || null, logo_url: d.logo_url || null,
     is_active: true,
     visual_config: { primary_color: d.primary_color, secondary_color: d.secondary_color },
-    business_logic: { payment_timing: d.pos_only ? "prepaid" : d.payment_timing, payment_mode: d.payment_mode, numbering: d.numbering, require_cashier_verification: d.require_cashier_verification, pos_only: d.pos_only } as BusinessLogic,
+    business_logic: normalizeBusinessLogic({
+      payment_timing: d.payment_timing,
+      payment_mode: d.payment_mode,
+      numbering: d.numbering,
+      require_cashier_verification: d.require_cashier_verification,
+      pos_only: d.pos_only,
+    }),
     finance_config: { tax_percentage: d.tax_percentage ?? 0, service_charge_percentage: d.service_charge_percentage ?? 0, takeaway_fee: d.takeaway_fee ?? 0 } as FinanceConfig,
     manual_payment_channels: d.payment_mode === "manual" ? [
       {
@@ -498,7 +544,7 @@ export default function SuperAdminPage() {
             : <Tag className="chip-admin">{t.business_logic.payment_timing === "prepaid" ? "Bayar Dulu" : "Pay Later"}</Tag>
           }
           <Tag className="chip-admin">{t.business_logic.payment_mode === "gateway" ? "Gateway" : "Manual"}</Tag>
-          <Tag className="chip-admin">{t.business_logic.numbering === "queue" ? "Antrian" : "Meja"}</Tag>
+          <Tag className="chip-admin">{t.business_logic.pos_only || t.business_logic.numbering === "queue" ? "Antrian" : "Meja"}</Tag>
           {t.business_logic.require_cashier_verification && <Tag className="chip-admin" color="orange">Verif. Kasir</Tag>}
         </Space>
       ),
@@ -603,6 +649,7 @@ export default function SuperAdminPage() {
           if (changedValues.pos_only) {
             step2Form.setFieldsValue({
               payment_timing: "prepaid",
+              numbering: "queue",
               require_cashier_verification: false,
             });
           }
@@ -625,7 +672,7 @@ export default function SuperAdminPage() {
       <div style={{ background: "#faf5ff", border: "1px solid #d8b4fe", borderRadius: 10, padding: "12px 16px", marginBottom: 16, marginTop: -4 }}>
         <p style={{ margin: 0, color: "#6b21a8", fontSize: 12, lineHeight: 1.7 }}>
           <b>🏪 Mode POS (Kafe/Resto Cepat Saji & Toko):</b> Cocok untuk outlet tanpa alur dapur terpisah.<br />
-          Saat diaktifkan: <b>Wajib Pre-paid (Bayar di Depan)</b>, pesanan otomatis <b>Selesai</b> setelah lunas, dan Kasir dilengkapi tab <b>Antrian Bayar (Kiosk/Self-Order)</b> & <b>Riwayat Transaksi</b>.
+          Saat diaktifkan: <b>Wajib Pre-paid (Bayar di Depan)</b> &amp; <b>Nomor Antrian</b> (pelanggan bebas pilih kursi kosong), pesanan otomatis <b>Selesai</b> setelah lunas, dan Kasir dilengkapi tab <b>Antrian Bayar</b> &amp; <b>Riwayat Transaksi</b>.
         </p>
       </div>
 
@@ -665,11 +712,26 @@ export default function SuperAdminPage() {
       </Row>
       <Row gutter={12}>
         <Col span={12}>
-          <Form.Item name="numbering" label="Sistem Penomoran" rules={[{ required: true }]}>
-            <Select size="large">
-              <Select.Option value="queue">🔢 Nomor Antrian (Cocok untuk POS / Kafe)</Select.Option>
-              <Select.Option value="table">🪑 Nomor Meja (Dine-in Kafe/Resto)</Select.Option>
-            </Select>
+          <Form.Item
+            noStyle
+            shouldUpdate={(prev, cur) => prev.pos_only !== cur.pos_only}
+          >
+            {({ getFieldValue }) => {
+              const posActive = getFieldValue("pos_only");
+              return (
+                <Form.Item
+                  name="numbering"
+                  label="Sistem Penomoran"
+                  rules={[{ required: true }]}
+                  extra={posActive ? "Terkunci: Mode POS menggunakan Nomor Antrian & Nama Pemesan" : undefined}
+                >
+                  <Select size="large" disabled={posActive}>
+                    <Select.Option value="queue">🔢 Nomor Antrian (Cocok untuk POS / Kafe)</Select.Option>
+                    <Select.Option value="table">🪑 Nomor Meja (Dine-in Kafe/Resto)</Select.Option>
+                  </Select>
+                </Form.Item>
+              );
+            }}
           </Form.Item>
         </Col>
         <Col span={12}>
@@ -764,7 +826,7 @@ export default function SuperAdminPage() {
           <Col span={12}><ReviewItem label="Mode Operasional" value={wizardData.pos_only ? "🏪 POS (Standalone)" : "Normal (Kafe/Resto)"} /></Col>
           <Col span={12}><ReviewItem label="Waktu Bayar" value={wizardData.pos_only ? "Pre-Paid (Otomatis)" : wizardData.payment_timing === "prepaid" ? "Bayar di Depan" : "Pay Later"} /></Col>
           <Col span={12}><ReviewItem label="Mode" value={wizardData.payment_mode === "manual" ? "Manual" : "Gateway"} /></Col>
-          <Col span={12}><ReviewItem label="Penomoran" value={wizardData.numbering === "queue" ? "Antrian" : "Meja"} /></Col>
+          <Col span={12}><ReviewItem label="Penomoran" value={wizardData.pos_only || wizardData.numbering === "queue" ? "Antrian" : "Meja"} /></Col>
           <Col span={12}><ReviewItem label="PPN" value={`${wizardData.tax_percentage}%`} /></Col>
           <Col span={12}><ReviewItem label="Service Charge" value={`${wizardData.service_charge_percentage}%`} /></Col>
           <Col span={12}><ReviewItem label="Takeaway Fee" value={`Rp ${(wizardData.takeaway_fee ?? 0).toLocaleString("id-ID")}`} /></Col>
@@ -993,23 +1055,98 @@ export default function SuperAdminPage() {
         destroyOnHidden
       >
         <Form form={staffForm} layout="vertical" onFinish={handleCreateStaff} style={{ marginTop: 12 }}>
-          <Form.Item name="tenantId" label="Outlet / Tenant" rules={[{ required: true, message: "Pilih tenant" }]}>
+          <Form.Item name="tenantId" label="Outlet / Tenant" rules={[{ required: true, message: "Pilih tenant atau Platform" }]}>
             <Select
               placeholder="Pilih tenant..."
+              onChange={(nextTarget: string) => {
+                const isPlatform = nextTarget === PLATFORM_TENANT_SENTINEL;
+                const targetTenant = !isPlatform ? tenants.find((t) => t.id === nextTarget) : null;
+                const isPosOnly = targetTenant
+                  ? normalizeBusinessLogic(targetTenant.business_logic).pos_only
+                  : false;
+                const allowed = getAssignableRolesForTarget({
+                  requesterRole: "SUPER_ADMIN",
+                  isPlatform,
+                  isPosOnly,
+                });
+                const currentRole = staffForm.getFieldValue("role") as UserRole | undefined;
+                if (isPlatform) {
+                  staffForm.setFieldsValue({ role: "SUPER_ADMIN", pin: undefined });
+                } else if (!currentRole || !allowed.includes(currentRole)) {
+                  staffForm.setFieldsValue({ role: undefined, pin: undefined });
+                }
+              }}
               options={[
-                ...tenants.map((t) => ({ value: t.id, label: `${t.name} (${t.slug})` })),
-                { value: "", label: "Platform (hanya untuk Super Admin)" },
+                ...tenants.map((t) => {
+                  const logic = normalizeBusinessLogic(t.business_logic);
+                  return {
+                    value: t.id,
+                    label: `${t.name} (${t.slug}) — ${logic.pos_only ? "POS-Only" : "Full Mode"}`,
+                  };
+                }),
+                { value: PLATFORM_TENANT_SENTINEL, label: "🌐 Platform (khusus untuk Super Admin)" },
               ]}
             />
           </Form.Item>
-          <Form.Item name="role" label="Role" rules={[{ required: true, message: "Pilih role" }]}>
-            <Select placeholder="Pilih role..." options={[
-              { value: "OWNER",   label: "🏢 Admin Outlet (Owner)" },
-              { value: "CASHIER", label: "🏪 Kasir" },
-              { value: "KITCHEN", label: "👨‍🍳 Dapur" },
-              { value: "RUNNER",  label: "🏃 Runner" },
-              { value: "SUPER_ADMIN", label: "👑 Super Admin (hati-hati)" },
-            ]} />
+          <Form.Item noStyle shouldUpdate={(prev, cur) => prev.tenantId !== cur.tenantId || prev.role !== cur.role}>
+            {({ getFieldValue }) => {
+              const selectedTarget = getFieldValue("tenantId") as string | undefined;
+              const selectedRole = getFieldValue("role") as UserRole | undefined;
+              const isPlatform = selectedTarget === PLATFORM_TENANT_SENTINEL;
+              const selectedTenant =
+                selectedTarget && !isPlatform
+                  ? tenants.find((t) => t.id === selectedTarget)
+                  : null;
+              const isPosOnly = selectedTenant
+                ? normalizeBusinessLogic(selectedTenant.business_logic).pos_only
+                : false;
+              const allowedRoles = getAssignableRolesForTarget({
+                requesterRole: "SUPER_ADMIN",
+                isPlatform,
+                isPosOnly,
+              });
+              const roleHelp = !selectedTarget
+                ? "Pilih outlet atau Platform terlebih dahulu untuk melihat role yang tersedia."
+                : isPlatform
+                  ? "Target Platform hanya mendukung akun Super Admin."
+                  : isPosOnly
+                    ? "Outlet mode POS-Only: hanya mendukung role Owner & Kasir (tanpa Dapur/Runner)."
+                    : "Outlet Full Mode: mendukung Owner, Kasir, Dapur, dan Runner.";
+              return (
+                <>
+                  <Form.Item
+                    name="role"
+                    label="Role"
+                    rules={[{ required: true, message: "Pilih role" }]}
+                    extra={roleHelp}
+                  >
+                    <Select
+                      placeholder="Pilih role..."
+                      disabled={!selectedTarget}
+                      onChange={(nextRole: UserRole) => {
+                        if (!PIN_ELIGIBLE_ROLES.includes(nextRole)) {
+                          staffForm.setFieldValue("pin", undefined);
+                        }
+                      }}
+                      options={allowedRoles.map((r) => ({
+                        value: r,
+                        label: ROLE_OPTION_META[r],
+                      }))}
+                    />
+                  </Form.Item>
+                  {selectedRole && PIN_ELIGIBLE_ROLES.includes(selectedRole) && (
+                    <Form.Item
+                      name="pin"
+                      label="PIN Login Cepat (Opsional)"
+                      rules={[{ pattern: /^\d{4,6}$/, message: "PIN harus 4–6 digit angka" }]}
+                      extra="4–6 digit angka untuk login cepat shift kasir/dapur/runner."
+                    >
+                      <Input.Password inputMode="numeric" maxLength={6} placeholder="Contoh: 482916" />
+                    </Form.Item>
+                  )}
+                </>
+              );
+            }}
           </Form.Item>
           <Form.Item name="fullName" label="Nama Lengkap">
             <Input placeholder="Ahmad Barista" prefix={<UserOutlined />} />

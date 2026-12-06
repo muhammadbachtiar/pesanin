@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireSuperAdmin, createSupabaseAdminClient } from "@/lib/serverAuth";
 import { relocateUnassignedAsset } from "@/lib/storage";
+import { normalizeBusinessLogic } from "@/lib/businessRules";
 
 export async function GET() {
     const { error } = await requireSuperAdmin();
@@ -22,6 +23,10 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const { ownerEmail, ownerPassword, ownerName, ...tenantPayload } = body;
+
+    if (tenantPayload.business_logic) {
+        tenantPayload.business_logic = normalizeBusinessLogic(tenantPayload.business_logic);
+    }
 
     const sb = createSupabaseAdminClient();
     if (tenantPayload.slug) {
@@ -78,9 +83,10 @@ export async function POST(req: Request) {
         }
     }
 
-    if (ownerEmail && ownerPassword) {
+    const cleanOwnerEmail = typeof ownerEmail === "string" ? ownerEmail.trim().toLowerCase() : "";
+    if (cleanOwnerEmail && ownerPassword) {
         const { data: user, error: uErr } = await sb.auth.admin.createUser({
-            email: ownerEmail,
+            email: cleanOwnerEmail,
             password: ownerPassword,
             email_confirm: true,
         });
@@ -89,15 +95,32 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: uErr.message, tenant }, { status: 207 });
         }
 
-        const userId = user?.user?.id;
-        if (userId) {
-            await sb.from("profiles").upsert({
-                user_id: userId,
-                tenant_id: tenant.id,
-                full_name: ownerName || "Owner",
-                role: "OWNER",
-                is_active: true,
-            }, { onConflict: "user_id,tenant_id" });
+        let userId = user?.user?.id;
+        if (!userId && uErr?.message.toLowerCase().includes("already")) {
+            const { data: listData } = await sb.auth.admin.listUsers({ page: 1, perPage: 1000 });
+            const existing = listData?.users?.find(
+                (u) => (u.email ?? "").toLowerCase() === cleanOwnerEmail
+            );
+            userId = existing?.id;
+        }
+
+        if (!userId) {
+            return NextResponse.json(
+                { error: "Outlet dibuat, tetapi gagal menautkan akun Owner (ID user tidak ditemukan)", tenant },
+                { status: 207 }
+            );
+        }
+
+        const { error: profErr } = await sb.from("profiles").upsert({
+            user_id: userId,
+            tenant_id: tenant.id,
+            full_name: (typeof ownerName === "string" ? ownerName.trim() : "") || "Owner",
+            role: "OWNER",
+            is_active: true,
+        }, { onConflict: "user_id,tenant_id" });
+
+        if (profErr) {
+            return NextResponse.json({ error: `Outlet dibuat, gagal menyimpan profil Owner: ${profErr.message}`, tenant }, { status: 207 });
         }
     }
 

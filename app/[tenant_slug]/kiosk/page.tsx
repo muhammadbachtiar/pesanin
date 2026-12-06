@@ -8,6 +8,7 @@ import { createOrder, generateQueueNumber, getActiveOrderByTable, buildCustomerN
 import { validateTableToken } from "@/services/tableService";
 import { getSupabaseClient } from "@/lib/supabase";
 import { generateIdempotencyKey } from "@/lib/idempotency";
+import { isTableOrderMode } from "@/lib/businessRules";
 import type { Tenant, Category, Product, CartItem, OrderType, TableRecord } from "@/types";
 import { ProductCard } from "@/components/ProductCard";
 import { QuickNoteInput } from "@/components/QuickNoteChips";
@@ -275,7 +276,7 @@ export default function KioskPage({
     setIsCheckingOut(true);
 
     try {
-      const isTableMode = tenant.business_logic.numbering === "table" && orderType !== "takeaway";
+      const isTableMode = isTableOrderMode(tenant.business_logic, orderType);
       const targetTableNum = (tableRecord?.display_name ?? tableRecord?.table_number ?? tableInputValue).trim();
 
       if (isTableMode) {
@@ -835,7 +836,7 @@ export default function KioskPage({
                   <p className="text-[#64748B] text-sm font-medium leading-relaxed mt-1 max-w-xs mx-auto landscape:hidden">
                     {orderType === "takeaway"
                       ? "Siapa nama kamu? Nanti kami panggil pas pesanannya siap!"
-                      : bl.numbering === "table"
+                      : isTableOrderMode(bl, orderType)
                         ? "Biar pesananmu sampai tepat ke mejamu, yuk isi nomor meja & nama kamu!"
                         : "Biar kami tahu siapa kamu, sebutkan nama panggilanmu ya!"}
                   </p>
@@ -843,10 +844,10 @@ export default function KioskPage({
               </div>
 
               {/* Input Cards Container */}
-              <div className={`space-y-4 ${bl.numbering === "table" && orderType !== "takeaway" ? "landscape:space-y-0 landscape:grid landscape:grid-cols-2 landscape:gap-3" : ""}`}>
+              <div className={`space-y-4 ${isTableOrderMode(bl, orderType) ? "landscape:space-y-0 landscape:grid landscape:grid-cols-2 landscape:gap-3" : ""}`}>
 
                 {/* 1. Nomor Meja Field (Dine-In Table Mode) */}
-                {bl.numbering === "table" && orderType !== "takeaway" && (
+                {isTableOrderMode(bl, orderType) && (
                   <div className="bg-white p-5 landscape:p-3.5 rounded-[12px] border border-[#E2E8F0] shadow-pos-sm space-y-2.5 landscape:space-y-1.5 transition-shadow">
                     <div className="flex justify-between items-center">
                       <label className="block text-xs font-display font-semibold uppercase tracking-wider text-[#0F172A] flex items-center gap-1.5">
@@ -891,7 +892,7 @@ export default function KioskPage({
                   <label className="block text-xs font-display font-semibold uppercase tracking-wider text-[#0F172A] flex items-center gap-1.5">
                     <span>🏷️</span>
                     <span>Nama Panggilan Kamu</span>
-                    {bl.numbering === "table" && orderType !== "takeaway" ? (
+                    {isTableOrderMode(bl, orderType) ? (
                       <span className="text-[#64748B] font-normal lowercase">(opsional)</span>
                     ) : (
                       <span className="text-[#EF4444] font-bold">*</span>
@@ -934,7 +935,7 @@ export default function KioskPage({
                   disabled={isCheckingTable}
                   onClick={async () => {
                     if (isCheckingTable || tableCheckLockRef.current) return;
-                    const isTableRequired = bl.numbering === "table" && orderType !== "takeaway";
+                    const isTableRequired = isTableOrderMode(bl, orderType);
                     const targetTableNum = (tableRecord?.display_name ?? tableRecord?.table_number ?? tableInputValue).trim();
                     const trimmedName = customerName.trim();
 
@@ -1044,7 +1045,7 @@ export default function KioskPage({
                     </span>
                   </div>
 
-                  {(tableRecord || tableInputValue) && orderType !== "takeaway" && (
+                  {isTableOrderMode(bl, orderType) && (tableRecord || tableInputValue) && (
                     <div className="flex items-center justify-between text-xs font-semibold text-[#64748B]">
                       <span>Lokasi Meja:</span>
                       <span className="font-mono-num font-bold text-[#0F172A] bg-[#F1F5F9] px-3 py-1 rounded-full">
@@ -1253,7 +1254,7 @@ export default function KioskPage({
               <p className="font-mono-num text-6xl font-bold mt-1" style={{ color: "var(--tenant-primary)" }}>
                 #{queueNumber}
               </p>
-              {(tableRecord || tableInputValue) && orderType !== "takeaway" && (
+              {isTableOrderMode(bl, orderType) && (tableRecord || tableInputValue) && (
                 <>
                   <p className="text-[#64748B] text-xs mt-3">Meja</p>
                   <p className="font-mono-num font-bold text-lg text-[#0F172A]">

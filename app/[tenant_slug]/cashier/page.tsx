@@ -18,6 +18,7 @@ import { PosThemeProvider } from "@/components/ThemeProviders";
 import { useBluetoothPrinter } from "@/hooks/useBluetoothPrinter";
 import { supabase } from "@/lib/supabase";
 import { generateIdempotencyKey } from "@/lib/idempotency";
+import { isTableOrderMode, isSameTableNumber } from "@/lib/businessRules";
 
 const STATUS_PILL_STYLE: Record<string, { bg: string; text: string }> = {
   pending: { bg: "#FEF3C7", text: "#D97706" },
@@ -666,7 +667,7 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
     setSubmitting((s) => ({ ...s, createOrder: true }));
 
     try {
-      const isTableMode = tenant.business_logic?.numbering === "table" && orderType !== "takeaway";
+      const isTableMode = isTableOrderMode(tenant.business_logic, orderType);
       const cleanTableNum = tableNumber.trim();
 
       if (isTableMode) {
@@ -686,7 +687,7 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
           orders.find(
             (o) =>
               ["pending", "cooking", "ready"].includes(o.order_status) &&
-              o.table_number?.trim().toLowerCase() === cleanTableNum.toLowerCase()
+              isSameTableNumber(o.table_number, cleanTableNum)
           ) || (await getActiveOrderByTable(tenant.id, cleanTableNum));
 
         if (activeExisting) {
@@ -817,7 +818,7 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
     setSubmitting((s) => ({ ...s, createOrder: true }));
 
     try {
-      const isTableMode = tenant.business_logic?.numbering === "table" && orderType !== "takeaway";
+      const isTableMode = isTableOrderMode(tenant.business_logic, orderType);
       const cleanTableNum = tableNumber.trim();
 
       if (isTableMode) {
@@ -837,7 +838,7 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
           orders.find(
             (o) =>
               ["pending", "cooking", "ready"].includes(o.order_status) &&
-              o.table_number?.trim().toLowerCase() === cleanTableNum.toLowerCase()
+              isSameTableNumber(o.table_number, cleanTableNum)
           ) || (await getActiveOrderByTable(tenant.id, cleanTableNum));
 
         if (activeExisting) {
@@ -922,7 +923,7 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
     submittingRef.current["checkTable"] = true;
 
     try {
-      const isTableMode = tenant?.business_logic?.numbering === "table" && orderType !== "takeaway";
+      const isTableMode = isTableOrderMode(tenant?.business_logic, orderType);
       const cleanTableNum = tableNumber.trim();
 
       if (isTableMode) {
@@ -943,7 +944,7 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
           orders.find(
             (o) =>
               ["pending", "cooking", "ready"].includes(o.order_status) &&
-              o.table_number?.trim().toLowerCase() === cleanTableNum.toLowerCase()
+              isSameTableNumber(o.table_number, cleanTableNum)
           ) || (tenant ? await getActiveOrderByTable(tenant.id, cleanTableNum) : null);
 
         if (activeExisting) {
@@ -2808,7 +2809,7 @@ export default function CashierPage({ params }: { params: Promise<{ tenant_slug:
                             Bawa Pulang
                           </div>
                         </div>
-                      ) : bl?.numbering === "table" ? (
+                      ) : isTableOrderMode(bl, orderType) ? (
                         <div>
                           <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-0.5">
                             🪑 No. Meja <span className="text-rose-500">*</span>

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireSuperAdmin, requireTenantAccess, createSupabaseAdminClient } from "@/lib/serverAuth";
 import { removeTenantAssets } from "@/lib/storage";
+import { normalizeBusinessLogic } from "@/lib/businessRules";
 
 /**
  * Field yang boleh diubah oleh OWNER outlet.
@@ -31,6 +32,13 @@ export async function PATCH(
         if (Object.keys(body).length === 0) {
             return NextResponse.json({ error: "Tidak ada field yang boleh diubah oleh Owner." }, { status: 403 });
         }
+    }
+
+    if (profile.role === "SUPER_ADMIN" && body.business_logic && typeof body.business_logic === "object") {
+        body = {
+            ...body,
+            business_logic: normalizeBusinessLogic(body.business_logic as Record<string, unknown>),
+        };
     }
 
     const sb = createSupabaseAdminClient();

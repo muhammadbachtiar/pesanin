@@ -26,7 +26,9 @@ export interface StaffListItem extends Profile {
 }
 
 /** Buat akun staf baru (auth + profile) */
-export async function createStaffAccount(payload: CreateStaffPayload): Promise<{ success: boolean; profileId?: string; error?: string }> {
+export async function createStaffAccount(
+  payload: CreateStaffPayload
+): Promise<{ success: boolean; profileId?: string; warning?: string; error?: string }> {
   const key = `createStaff:${payload.email.trim().toLowerCase()}:${payload.tenantId ?? ""}`;
   return dedupeInFlight(
     key,
@@ -36,9 +38,9 @@ export async function createStaffAccount(payload: CreateStaffPayload): Promise<{
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
-      if (!res.ok) return { success: false, error: data.error ?? "Gagal membuat akun" };
-      return { success: true, profileId: data.profileId };
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { success: false, error: data.error ?? `Gagal membuat akun (HTTP ${res.status})` };
+      return { success: true, profileId: data.profileId, warning: data.warning };
     },
     5_000
   );

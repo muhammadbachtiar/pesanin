@@ -19,23 +19,15 @@
  *   { error: "..." }
  */
 
-import { createServerClient } from "@supabase/ssr";
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
-import type { UserRole } from "@/types";
+import type { BusinessLogic, UserRole } from "@/types";
 import { hashPin, isValidPin } from "@/lib/pin";
 import { PIN_ELIGIBLE_ROLES } from "@/lib/rolePaths";
+import { createSupabaseAdminClient, getServerProfile } from "@/lib/serverAuth";
+import { normalizeBusinessLogic, validateStaffAssignment } from "@/lib/businessRules";
 
-// Role yang boleh dibuat oleh OWNER (tidak termasuk OWNER/SUPER_ADMIN)
+// Role yang boleh dikelola oleh OWNER (tidak termasuk OWNER/SUPER_ADMIN)
 const OWNER_ALLOWED_ROLES: UserRole[] = ["CASHIER", "KITCHEN", "RUNNER"];
-
-function makeAdminClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
-}
 
 /**
  * Otorisasi operasi pada akun staf yang sudah ada (PATCH/DELETE).
@@ -44,38 +36,30 @@ function makeAdminClient() {
  * Mengembalikan admin client jika lolos, atau NextResponse error.
  */
 async function authorizeStaffTarget(
-  req: NextRequest,
+  _req: NextRequest,
   profileId: string
-): Promise<{ adminSb: ReturnType<typeof makeAdminClient>; targetRole: UserRole } | NextResponse> {
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    return NextResponse.json({ error: "Server config error" }, { status: 500 });
+): Promise<{ adminSb: ReturnType<typeof createSupabaseAdminClient>; targetRole: UserRole } | NextResponse> {
+  const requester = await getServerProfile();
+  if (!requester) {
+    return NextResponse.json({ error: "Unauthorized atau akun pemohon tidak aktif" }, { status: 401 });
+  }
+  if (!requester.is_active) {
+    return NextResponse.json({ error: "Profile pemohon tidak ditemukan atau nonaktif" }, { status: 403 });
   }
 
-  const sbSession = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { cookies: { getAll() { return req.cookies.getAll(); }, setAll() {} } }
-  );
-  const { data: { user } } = await sbSession.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  const adminSb = makeAdminClient();
-  const { data: requester } = await adminSb
-    .from("profiles")
-    .select("role, tenant_id")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .single();
-  if (!requester) return NextResponse.json({ error: "Profile pemohon tidak ditemukan" }, { status: 403 });
-
-  const { data: target } = await adminSb
+  const adminSb = createSupabaseAdminClient();
+  const { data: target, error: targetErr } = await adminSb
     .from("profiles")
     .select("id, tenant_id, role")
     .eq("id", profileId)
-    .single();
-  if (!target) return NextResponse.json({ error: "Akun profil tidak ditemukan" }, { status: 404 });
+    .maybeSingle();
+  if (targetErr || !target) {
+    return NextResponse.json({ error: "Akun profil tidak ditemukan" }, { status: 404 });
+  }
 
-  if (requester.role === "SUPER_ADMIN") return { adminSb, targetRole: target.role as UserRole };
+  if (requester.role === "SUPER_ADMIN") {
+    return { adminSb, targetRole: target.role as UserRole };
+  }
   if (
     requester.role === "OWNER" &&
     target.tenant_id === requester.tenant_id &&
@@ -88,19 +72,31 @@ async function authorizeStaffTarget(
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { email, password, fullName, role, tenantId, pin } = body as {
-      email: string;
-      password: string;
-      fullName: string;
-      role: UserRole;
-      tenantId: string | null;
+    const body = (await req.json()) as {
+      email?: string;
+      password?: string;
+      fullName?: string;
+      role?: UserRole;
+      tenantId?: string | null;
       pin?: string;
     };
+
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
+    const role = body.role as UserRole;
+    const rawTenantId =
+      typeof body.tenantId === "string" && body.tenantId.trim().length > 0
+        ? body.tenantId.trim()
+        : null;
+    const pin = typeof body.pin === "string" ? body.pin.trim() : "";
 
     // ── Validasi input dasar ──────────────────────────────────────────
     if (!email || !password || !role) {
       return NextResponse.json({ error: "email, password, dan role wajib diisi" }, { status: 400 });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json({ error: "Format email tidak valid" }, { status: 400 });
     }
     if (password.length < 8) {
       return NextResponse.json({ error: "Password minimal 8 karakter" }, { status: 400 });
@@ -114,72 +110,65 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // ── Verifikasi session pemohon (server-side) ──────────────────────
-    const response = NextResponse.next();
-    const sbSession = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() { return req.cookies.getAll(); },
-          setAll(toSet) {
-            toSet.forEach(({ name, value, options }) => {
-              response.cookies.set(name, value, options);
-            });
-          },
-        },
-      }
-    );
-
-    const { data: { user: requester } } = await sbSession.auth.getUser();
-    if (!requester) {
+    // ── Verifikasi session & profile pemohon via serverAuth (tanpa NextResponse.next) ──
+    const requesterProfile = await getServerProfile();
+    if (!requesterProfile) {
       return NextResponse.json({ error: "Unauthorized — silakan login terlebih dahulu" }, { status: 401 });
     }
-
-    // Ambil profile pemohon untuk cek role & tenant_id
-    const { data: requesterProfile } = await sbSession
-      .from("profiles")
-      .select("role, tenant_id")
-      .eq("user_id", requester.id)
-      .eq("is_active", true)
-      .single();
-
-    if (!requesterProfile) {
-      return NextResponse.json({ error: "Profile pemohon tidak ditemukan" }, { status: 403 });
+    if (!requesterProfile.is_active) {
+      return NextResponse.json({ error: "Profile pemohon nonaktif" }, { status: 403 });
     }
 
     const requesterRole = requesterProfile.role as UserRole;
-    const requesterTenantId = requesterProfile.tenant_id as string | null;
+    const requesterTenantId = (requesterProfile.tenant_id as string | null) ?? null;
 
-    // ── Validasi hak pemohon ──────────────────────────────────────────
-    if (requesterRole === "OWNER") {
-      // OWNER hanya bisa buat staf untuk tenant-nya sendiri
-      if (!tenantId || tenantId !== requesterTenantId) {
-        return NextResponse.json({ error: "OWNER hanya bisa menambah staf di outlet sendiri" }, { status: 403 });
-      }
-      if (!OWNER_ALLOWED_ROLES.includes(role)) {
-        return NextResponse.json({ error: `OWNER tidak bisa membuat akun dengan role ${role}` }, { status: 403 });
-      }
-    } else if (requesterRole === "SUPER_ADMIN") {
-      // SUPER_ADMIN wajib sertakan tenantId kecuali membuat SUPER_ADMIN lain
-      if (role !== "SUPER_ADMIN" && !tenantId) {
-        return NextResponse.json({ error: "tenantId wajib diisi untuk role selain SUPER_ADMIN" }, { status: 400 });
-      }
-    } else {
+    if (requesterRole !== "SUPER_ADMIN" && requesterRole !== "OWNER") {
       return NextResponse.json({ error: "Anda tidak memiliki hak untuk membuat akun staf" }, { status: 403 });
     }
 
-    // ── Gunakan Service Role Key untuk buat user Auth ─────────────────
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!serviceKey) {
-      return NextResponse.json({ error: "Server configuration error: service key missing" }, { status: 500 });
+    // Untuk OWNER yang tidak mengirim tenantId eksplisit, default ke tenant sendiri;
+    // bila mengirim tenantId berbeda, validateStaffAssignment tetap menolak dengan 403.
+    const candidateTenantId =
+      requesterRole === "OWNER" ? (rawTenantId ?? requesterTenantId) : rawTenantId;
+
+    const adminSb = createSupabaseAdminClient();
+
+    // ── Ambil info tenant target bila bukan Platform (validasi pos_only & FK) ──
+    let targetTenantPosOnly = false;
+    if (candidateTenantId) {
+      const { data: targetTenant, error: tenantErr } = await adminSb
+        .from("tenants")
+        .select("id, business_logic")
+        .eq("id", candidateTenantId)
+        .maybeSingle();
+
+      if (tenantErr) {
+        return NextResponse.json(
+          { error: `Outlet/tenant tidak valid: ${tenantErr.message}` },
+          { status: 400 }
+        );
+      }
+      if (!targetTenant) {
+        return NextResponse.json({ error: "Outlet/tenant tujuan tidak ditemukan" }, { status: 400 });
+      }
+      targetTenantPosOnly = Boolean(
+        normalizeBusinessLogic(
+          targetTenant.business_logic as Partial<BusinessLogic> | null
+        ).pos_only
+      );
     }
 
-    const adminSb = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      serviceKey,
-      { auth: { autoRefreshToken: false, persistSession: false } }
-    );
+    // ── Validasi aturan role vs target tenant (Full Mode / POS-Only / Platform) ──
+    const assignmentCheck = validateStaffAssignment({
+      requesterRole,
+      requesterTenantId,
+      targetRole: role,
+      targetTenantId: candidateTenantId,
+      targetTenantPosOnly,
+    });
+    if (!assignmentCheck.ok) {
+      return NextResponse.json({ error: assignmentCheck.error }, { status: assignmentCheck.status });
+    }
 
     // Buat akun Auth
     const { data: newUser, error: createError } = await adminSb.auth.admin.createUser({
@@ -190,7 +179,10 @@ export async function POST(req: NextRequest) {
 
     if (createError || !newUser?.user) {
       const msg = createError?.message ?? "Gagal membuat akun";
-      return NextResponse.json({ error: msg }, { status: 400 });
+      const friendly = msg.toLowerCase().includes("already")
+        ? "Email ini sudah terdaftar di sistem Auth"
+        : msg;
+      return NextResponse.json({ error: friendly }, { status: 400 });
     }
 
     // Insert profile
@@ -198,7 +190,7 @@ export async function POST(req: NextRequest) {
       .from("profiles")
       .insert({
         user_id: newUser.user.id,
-        tenant_id: tenantId ?? null,
+        tenant_id: assignmentCheck.normalizedTenantId,
         full_name: fullName || null,
         role,
         is_active: true,
@@ -207,17 +199,42 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (profileError || !newProfile) {
+      console.error("[API /admin/staff POST] profile insert failed:", profileError);
       // Rollback: hapus user auth jika profile gagal dibuat
       await adminSb.auth.admin.deleteUser(newUser.user.id);
-      return NextResponse.json({ error: "Gagal menyimpan profil staf" }, { status: 500 });
+      const errMsg = profileError?.message ?? "";
+      if (errMsg.toLowerCase().includes("user_role") && errMsg.includes("RUNNER")) {
+        return NextResponse.json(
+          {
+            error:
+              "Role RUNNER belum terdaftar di enum user_role database Supabase. Jalankan PATCH 1 pada schema.sql (ALTER TYPE public.user_role ADD VALUE IF NOT EXISTS 'RUNNER').",
+          },
+          { status: 400 }
+        );
+      }
+      return NextResponse.json(
+        {
+          error: errMsg ? `Gagal menyimpan profil staf: ${errMsg}` : "Gagal menyimpan profil staf",
+        },
+        { status: 500 }
+      );
     }
 
     if (pin) {
       const { error: pinError } = await adminSb
         .from("staff_pins")
-        .insert({ profile_id: newProfile.id, pin_hash: hashPin(pin) });
+        .upsert(
+          {
+            profile_id: newProfile.id,
+            pin_hash: hashPin(pin),
+            failed_attempts: 0,
+            locked_until: null,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "profile_id" }
+        );
       if (pinError) {
-        // Akun tetap dibuat; owner bisa atur ulang PIN dari tabel staf
+        // Akun tetap dibuat; owner/super-admin bisa atur ulang PIN dari tabel staf
         console.error("[API /admin/staff POST] simpan PIN gagal:", pinError);
         return NextResponse.json({
           success: true,
@@ -230,7 +247,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, profileId: newProfile.id });
   } catch (err) {
     console.error("[API /admin/staff POST]", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    const msg = err instanceof Error ? err.message : "Internal server error";
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
 
@@ -239,40 +257,16 @@ export async function GET(req: NextRequest) {
   try {
     const tenantId = req.nextUrl.searchParams.get("tenantId");
 
-    const response = NextResponse.next();
-    const sbSession = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() { return req.cookies.getAll(); },
-          setAll(toSet) {
-            toSet.forEach(({ name, value, options }) => {
-              response.cookies.set(name, value, options);
-            });
-          },
-        },
-      }
-    );
-
-    const { data: { user: requester } } = await sbSession.auth.getUser();
-    if (!requester) {
+    const requesterProfile = await getServerProfile();
+    if (!requesterProfile) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-
-    const { data: requesterProfile } = await sbSession
-      .from("profiles")
-      .select("role, tenant_id")
-      .eq("user_id", requester.id)
-      .eq("is_active", true)
-      .single();
-
-    if (!requesterProfile) {
-      return NextResponse.json({ error: "Profile tidak ditemukan" }, { status: 403 });
+    if (!requesterProfile.is_active) {
+      return NextResponse.json({ error: "Profile tidak ditemukan atau nonaktif" }, { status: 403 });
     }
 
     const requesterRole = requesterProfile.role as UserRole;
-    const requesterTenantId = requesterProfile.tenant_id as string | null;
+    const requesterTenantId = (requesterProfile.tenant_id as string | null) ?? null;
 
     // Validasi: OWNER hanya bisa lihat staf tenant sendiri
     if (requesterRole === "OWNER") {
@@ -283,22 +277,13 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Tidak diizinkan" }, { status: 403 });
     }
 
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!serviceKey) {
-      return NextResponse.json({ error: "Server configuration error" }, { status: 500 });
-    }
-
-    const adminSb = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      serviceKey,
-      { auth: { autoRefreshToken: false, persistSession: false } }
-    );
+    const adminSb = createSupabaseAdminClient();
 
     let query = adminSb.from("profiles").select("*");
     if (tenantId) query = query.eq("tenant_id", tenantId);
     if (requesterRole === "OWNER") {
       // OWNER hanya lihat staf-nya, bukan akun OWNER/SA
-      query = query.in("role", ["CASHIER", "KITCHEN", "RUNNER"]);
+      query = query.in("role", OWNER_ALLOWED_ROLES);
     }
 
     const { data, error } = await query.order("created_at");
@@ -361,7 +346,16 @@ export async function PATCH(req: NextRequest) {
           locked_until: null,
           updated_at: new Date().toISOString(),
         });
-        if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+        if (error) {
+          const isMissingTable = error.message.toLowerCase().includes("staff_pins") && error.message.toLowerCase().includes("schema cache");
+          if (isMissingTable) {
+            return NextResponse.json(
+              { error: "Fitur Quick PIN belum aktif: tabel staff_pins belum dimigrasikan dari schema.sql (PATCH 8)." },
+              { status: 400 }
+            );
+          }
+          return NextResponse.json({ error: error.message }, { status: 500 });
+        }
       }
     }
 

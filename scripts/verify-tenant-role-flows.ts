@@ -44,6 +44,13 @@ import { hashPin, verifyPin, PIN_MAX_ATTEMPTS } from "../lib/pin";
 import { getRoleHome } from "../lib/rolePaths";
 import { getQuickNoteGroups, toggleQuickNote } from "../lib/quickNotes";
 import { generateReceiptEscPos } from "../lib/escposHelper";
+import { getSupabaseServiceRoleKey, getSupabaseUrl } from "../lib/env";
+import {
+  normalizeBusinessLogic,
+  isTableOrderMode,
+  getAssignableRolesForTarget,
+  validateStaffAssignment,
+} from "../lib/businessRules";
 import {
   createOrder,
   markOrderPaid,
@@ -146,8 +153,8 @@ async function runRoleFlowVerification() {
   console.log("🧪 AUTOMASI PENGUJIAN SELURUH FLOW ROLE & CRUD PADA 2 TIPE TENANT UTAMA (FULL vs POS-ONLY)");
   console.log("=======================================================================================\n");
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || getSupabaseUrl();
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || getSupabaseServiceRoleKey();
   const sb = createClient(supabaseUrl, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
@@ -156,6 +163,60 @@ async function runRoleFlowVerification() {
   const cleanupCategoryIds: string[] = [];
   const cleanupProductIds: string[] = [];
   const cleanupOrderIds: string[] = [];
+  const cleanupAuthUserIds: string[] = [];
+
+  /** Helper uji pembuatan akun auth + profile (+ opsional PIN) memakai validasi server */
+  async function registerStaffViaAssignment(params: {
+    requesterRole: UserRole;
+    requesterTenantId: string | null;
+    targetRole: UserRole;
+    targetTenantId: string | null;
+    targetTenantPosOnly: boolean;
+    email: string;
+    fullName: string;
+    pin?: string;
+  }): Promise<{ ok: boolean; status: number; profileId?: string; error?: string }> {
+    const check = validateStaffAssignment({
+      requesterRole: params.requesterRole,
+      requesterTenantId: params.requesterTenantId,
+      targetRole: params.targetRole,
+      targetTenantId: params.targetTenantId,
+      targetTenantPosOnly: params.targetTenantPosOnly,
+    });
+    if (!check.ok) {
+      return { ok: false, status: check.status, error: check.error };
+    }
+    const { data: created, error: uErr } = await sb.auth.admin.createUser({
+      email: params.email.trim().toLowerCase(),
+      password: "Password123!",
+      email_confirm: true,
+    });
+    if (uErr || !created?.user) {
+      return { ok: false, status: 400, error: uErr?.message ?? "createUser gagal" };
+    }
+    cleanupAuthUserIds.push(created.user.id);
+    const { data: prof, error: pErr } = await sb
+      .from("profiles")
+      .insert({
+        user_id: created.user.id,
+        tenant_id: check.normalizedTenantId,
+        full_name: params.fullName,
+        role: params.targetRole,
+        is_active: true,
+      })
+      .select("id")
+      .single();
+    if (pErr || !prof) {
+      return { ok: false, status: 500, error: pErr?.message ?? "insert profile gagal" };
+    }
+    if (params.pin) {
+      await sb.from("staff_pins").upsert(
+        { profile_id: prof.id, pin_hash: hashPin(params.pin), failed_attempts: 0, locked_until: null },
+        { onConflict: "profile_id" }
+      );
+    }
+    return { ok: true, status: 200, profileId: prof.id };
+  }
 
   try {
     // ===================================================================================
@@ -209,6 +270,83 @@ async function runRoleFlowVerification() {
       t1.business_logic.numbering === "table" &&
       t1.business_logic.payment_timing === "prepaid",
       `Tenant "${t1.name}" aktif dengan pos_only=false, numbering=table, payment_timing=prepaid`
+    );
+
+    const flowTs = Date.now();
+    const t1SaOwner = await registerStaffViaAssignment({
+      requesterRole: "SUPER_ADMIN",
+      requesterTenantId: null,
+      targetRole: "OWNER",
+      targetTenantId: t1.id,
+      targetTenantPosOnly: false,
+      email: `t1-sa-owner-${flowTs}@test.local`,
+      fullName: "Owner Tenant 1",
+    });
+    const t1SaKitchen = await registerStaffViaAssignment({
+      requesterRole: "SUPER_ADMIN",
+      requesterTenantId: null,
+      targetRole: "KITCHEN",
+      targetTenantId: t1.id,
+      targetTenantPosOnly: false,
+      email: `t1-sa-kitchen-${flowTs}@test.local`,
+      fullName: "Kitchen Tenant 1",
+      pin: "123456",
+    });
+    const t1OwnCashier = await registerStaffViaAssignment({
+      requesterRole: "OWNER",
+      requesterTenantId: t1.id,
+      targetRole: "CASHIER",
+      targetTenantId: t1.id,
+      targetTenantPosOnly: false,
+      email: `t1-own-cashier-${flowTs}@test.local`,
+      fullName: "Kasir Tenant 1",
+      pin: "112233",
+    });
+    const t1OwnRunner = await registerStaffViaAssignment({
+      requesterRole: "OWNER",
+      requesterTenantId: t1.id,
+      targetRole: "RUNNER",
+      targetTenantId: t1.id,
+      targetTenantPosOnly: false,
+      email: `t1-own-runner-${flowTs}@test.local`,
+      fullName: "Runner Tenant 1",
+      pin: "654321",
+    });
+    const t1SaInsideOutletBlocked = await registerStaffViaAssignment({
+      requesterRole: "SUPER_ADMIN",
+      requesterTenantId: null,
+      targetRole: "SUPER_ADMIN",
+      targetTenantId: t1.id,
+      targetTenantPosOnly: false,
+      email: `t1-sa-bad-${flowTs}@test.local`,
+      fullName: "Invalid SA",
+    });
+    const t1OwnOwnerEscBlocked = await registerStaffViaAssignment({
+      requesterRole: "OWNER",
+      requesterTenantId: t1.id,
+      targetRole: "OWNER",
+      targetTenantId: t1.id,
+      targetTenantPosOnly: false,
+      email: `t1-own-bad-${flowTs}@test.local`,
+      fullName: "Invalid Escalation",
+    });
+
+    logFlow(
+      "T1-STAFF-01",
+      "TENANT_1_FULL_TABLE",
+      "SUPER_ADMIN / OWNER",
+      "Registrasi Akun Staf Tenant 1 (Full Mode: Owner/Kitchen oleh Super Admin + Kasir/Runner oleh Owner + Blokir SA-in-Outlet/Eskalasi)",
+      t1SaOwner.ok &&
+        t1SaKitchen.ok &&
+        t1OwnCashier.ok &&
+        t1OwnRunner.ok &&
+        !t1SaInsideOutletBlocked.ok &&
+        t1SaInsideOutletBlocked.status === 400 &&
+        !t1OwnOwnerEscBlocked.ok &&
+        t1OwnOwnerEscBlocked.status === 403 &&
+        getAssignableRolesForTarget({ requesterRole: "SUPER_ADMIN", isPosOnly: false }).length === 4 &&
+        getAssignableRolesForTarget({ requesterRole: "OWNER", isPosOnly: false }).length === 3,
+      `saOwner=${t1SaOwner.ok}(${t1SaOwner.error ?? "ok"}); saKitchen=${t1SaKitchen.ok}(${t1SaKitchen.error ?? "ok"}); ownCashier=${t1OwnCashier.ok}(${t1OwnCashier.error ?? "ok"}); ownRunner=${t1OwnRunner.ok}(${t1OwnRunner.error ?? "ok"}); saInOutlet=${t1SaInsideOutletBlocked.status}; ownEsc=${t1OwnOwnerEscBlocked.status}`
     );
 
     // 2. [OWNER - Tenant 1] Pengaturan Pajak PB1, Service Charge, Biaya Takeaway & Struk
@@ -762,6 +900,60 @@ async function runRoleFlowVerification() {
       `Tenant "${t2.name}" aktif dengan pos_only=true, numbering=queue`
     );
 
+    const t2SaOwner = await registerStaffViaAssignment({
+      requesterRole: "SUPER_ADMIN",
+      requesterTenantId: null,
+      targetRole: "OWNER",
+      targetTenantId: t2.id,
+      targetTenantPosOnly: true,
+      email: `t2-sa-owner-${flowTs}@test.local`,
+      fullName: "Owner POS-Only",
+    });
+    const t2OwnCashier = await registerStaffViaAssignment({
+      requesterRole: "OWNER",
+      requesterTenantId: t2.id,
+      targetRole: "CASHIER",
+      targetTenantId: t2.id,
+      targetTenantPosOnly: true,
+      email: `t2-own-cashier-${flowTs}@test.local`,
+      fullName: "Kasir POS-Only",
+      pin: "119922",
+    });
+    const t2SaKitchenBlocked = await registerStaffViaAssignment({
+      requesterRole: "SUPER_ADMIN",
+      requesterTenantId: null,
+      targetRole: "KITCHEN",
+      targetTenantId: t2.id,
+      targetTenantPosOnly: true,
+      email: `t2-sa-kitchen-bad-${flowTs}@test.local`,
+      fullName: "Blocked Kitchen",
+    });
+    const t2OwnRunnerBlocked = await registerStaffViaAssignment({
+      requesterRole: "OWNER",
+      requesterTenantId: t2.id,
+      targetRole: "RUNNER",
+      targetTenantId: t2.id,
+      targetTenantPosOnly: true,
+      email: `t2-own-runner-bad-${flowTs}@test.local`,
+      fullName: "Blocked Runner",
+    });
+
+    logFlow(
+      "T2-STAFF-01",
+      "TENANT_2_POS_ONLY",
+      "SUPER_ADMIN / OWNER",
+      "Registrasi Akun Staf Tenant 2 (POS-Only: Terima Owner & Kasir, Tolak Dapur & Runner bagi Super Admin & Owner)",
+      t2SaOwner.ok &&
+        t2OwnCashier.ok &&
+        !t2SaKitchenBlocked.ok &&
+        t2SaKitchenBlocked.status === 400 &&
+        !t2OwnRunnerBlocked.ok &&
+        t2OwnRunnerBlocked.status === 400 &&
+        getAssignableRolesForTarget({ requesterRole: "SUPER_ADMIN", isPosOnly: true }).join(",") === "OWNER,CASHIER" &&
+        getAssignableRolesForTarget({ requesterRole: "OWNER", isPosOnly: true }).join(",") === "CASHIER",
+      `POS-Only menerima OWNER (Super Admin) & CASHIER (Owner), dan memblokir KITCHEN & RUNNER dengan 400`
+    );
+
     // 2. [OWNER - Tenant 2] CRUD Kategori, CRUD Menu & Pengaturan Pajak PB1 di Tenant POS-Only
     const { data: catPosT2 } = await sb
       .from("categories")
@@ -1003,6 +1195,24 @@ async function runRoleFlowVerification() {
       `Omzet bersih Tenant 2 = Rp ${revenueT2.toLocaleString("id-ID")} (Order #002 yang di-void tidak dihitung); Kasir Void Paid=Blocked, Owner Void Paid=Allowed`
     );
 
+    const lockedPosLogic = normalizeBusinessLogic({
+      pos_only: true,
+      numbering: "table",
+      payment_timing: "postpaid",
+      payment_mode: "manual",
+      require_cashier_verification: true,
+    });
+    logFlow(
+      "T2-POS-03",
+      "TENANT_2_POS_ONLY",
+      "CASHIER",
+      "POS-Only Selalu Terkunci ke Nomor Antrian & Nama Pemesan (Tanpa Kunci Nomor Meja)",
+      lockedPosLogic.numbering === "queue" &&
+        lockedPosLogic.payment_timing === "prepaid" &&
+        !isTableOrderMode(lockedPosLogic, "dine_in"),
+      `pos_only=true mengunci numbering="${lockedPosLogic.numbering}", payment_timing="${lockedPosLogic.payment_timing}", isTableOrderMode=false`
+    );
+
     // ===================================================================================
     // BAGIAN C: UJI ISOLASI SILANG ANTAR TENANT 1 (FULL) & TENANT 2 (POS-ONLY)
     // ===================================================================================
@@ -1048,8 +1258,49 @@ async function runRoleFlowVerification() {
       !crossGuardCashierT1ToT2.allowed && !crossGuardOwnerT2ToT1.allowed && superAdminCanAccessBoth,
       `Kasir T1 -> Kasir T2 = Ditolak; Owner T2 -> Admin T1 = Ditolak; Super Admin -> T1 & T2 = Diizinkan`
     );
+
+    const crossOwnRegisterBlocked = await registerStaffViaAssignment({
+      requesterRole: "OWNER",
+      requesterTenantId: t1.id,
+      targetRole: "CASHIER",
+      targetTenantId: t2.id,
+      targetTenantPosOnly: true,
+      email: `cross-own-t1-t2-${flowTs}@test.local`,
+      fullName: "Cross Tenant Cashier",
+    });
+    const saPlatformAccountOk = await registerStaffViaAssignment({
+      requesterRole: "SUPER_ADMIN",
+      requesterTenantId: null,
+      targetRole: "SUPER_ADMIN",
+      targetTenantId: null,
+      targetTenantPosOnly: false,
+      email: `sa-platform-${flowTs}@test.local`,
+      fullName: "Platform Super Admin",
+    });
+    const { data: saPlatformProfile } = saPlatformAccountOk.profileId
+      ? await sb.from("profiles").select("tenant_id, role").eq("id", saPlatformAccountOk.profileId).single()
+      : { data: null };
+
+    logFlow(
+      "CROSS-02",
+      "CROSS_TENANT",
+      "SUPER_ADMIN / OWNER",
+      "Isolasi Registrasi Staf Lintas Tenant & Validasi Akun Platform (SUPER_ADMIN tenant_id=null)",
+      !crossOwnRegisterBlocked.ok &&
+        crossOwnRegisterBlocked.status === 403 &&
+        saPlatformAccountOk.ok &&
+        saPlatformProfile?.role === "SUPER_ADMIN" &&
+        saPlatformProfile?.tenant_id === null,
+      `Owner T1 -> daftar Kasir ke T2 ditolak (403); Super Admin -> Platform menghasilkan tenant_id=null`
+    );
   } finally {
     console.log("\n🧹 Membersihkan seluruh data uji Tenant 1 & Tenant 2 dari Supabase...");
+    if (cleanupAuthUserIds.length > 0) {
+      await sb.from("profiles").delete().in("user_id", cleanupAuthUserIds);
+      for (const uid of cleanupAuthUserIds) {
+        await sb.auth.admin.deleteUser(uid).catch(() => {});
+      }
+    }
     if (cleanupOrderIds.length > 0) {
       await sb.from("order_items").delete().in("order_id", cleanupOrderIds);
       await sb.from("orders").delete().in("id", cleanupOrderIds);
@@ -1064,6 +1315,7 @@ async function runRoleFlowVerification() {
       await sb.from("orders").delete().in("tenant_id", cleanupTenantIds);
       await sb.from("products").delete().in("tenant_id", cleanupTenantIds);
       await sb.from("categories").delete().in("tenant_id", cleanupTenantIds);
+      await sb.from("profiles").delete().in("tenant_id", cleanupTenantIds);
       await sb.from("tenants").delete().in("id", cleanupTenantIds);
     }
     console.log(" Pembersihan data uji selesai.\n");

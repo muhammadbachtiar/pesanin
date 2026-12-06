@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { getSupabaseUrl, getSupabaseServiceRoleKey } from "@/lib/env";
 import { dedupeInFlight } from "@/lib/idempotency";
+import { isSameTableNumber, normalizeTableNumber } from "@/lib/businessRules";
 import type { Order, OrderItem, OrderStatus, PaymentMethodType, VerificationStatus } from "@/types";
 
 let _serverAdminClient: SupabaseClient | null = null;
@@ -90,6 +91,39 @@ export async function createOrder(
 
             const db = getDb();
 
+            // ── 0. TENANT BUSINESS RULE & ACTIVE TABLE CONFLICT CHECK ────────────
+            const { data: tenantRule } = await db
+                .from("tenants")
+                .select("business_logic")
+                .eq("id", order.tenant_id)
+                .maybeSingle();
+
+            const isTenantPosOnly = Boolean(
+                (tenantRule?.business_logic as { pos_only?: boolean } | null)?.pos_only
+            );
+
+            // Mode POS-Only selalu memakai nomor antrian + nama pemesan (tanpa kunci nomor meja)
+            const effectiveTableNumber = isTenantPosOnly
+                ? undefined
+                : order.table_number?.trim() || undefined;
+            const effectiveTableId = isTenantPosOnly ? undefined : order.table_id;
+
+            if (
+                !isTenantPosOnly &&
+                order.order_type !== "takeaway" &&
+                normalizeTableNumber(effectiveTableNumber)
+            ) {
+                const activeOnTable = await getActiveOrderByTable(
+                    order.tenant_id,
+                    effectiveTableNumber!
+                );
+                if (activeOnTable) {
+                    throw new Error(
+                        `Meja "${effectiveTableNumber}" sedang terisi oleh Pesanan #${activeOnTable.queue_number} (${activeOnTable.order_status.toUpperCase()}) yang belum selesai.`
+                    );
+                }
+            }
+
             // ── 1. PRE-CHECK STOCK VALIDATION (Mencegah Race Condition / Overselling) ──
             const productIds = Array.from(
                 new Set(items.map((i) => i.product_id).filter((id): id is string => Boolean(id)))
@@ -139,6 +173,8 @@ export async function createOrder(
 
             const payloadWithNotes = {
                 ...order,
+                table_number: effectiveTableNumber,
+                table_id: effectiveTableId,
                 customer_notes: finalNotes || undefined,
             };
 
@@ -520,8 +556,8 @@ export async function getActiveOrderByTable(
     tenantId: string,
     tableNumber: string
 ): Promise<Order | null> {
-    const trimmedTable = tableNumber.trim();
-    if (!trimmedTable) return null;
+    const normalizedTarget = normalizeTableNumber(tableNumber);
+    if (!normalizedTarget) return null;
 
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
@@ -531,14 +567,16 @@ export async function getActiveOrderByTable(
         .from("orders")
         .select("id, queue_number, table_number, order_status, created_at")
         .eq("tenant_id", tenantId)
-        .ilike("table_number", trimmedTable)
         .in("order_status", ["pending", "cooking", "ready"])
+        .not("table_number", "is", null)
         .gte("created_at", startOfToday.toISOString())
-        .order("created_at", { ascending: false })
-        .limit(1);
+        .order("created_at", { ascending: false });
 
     if (error || !data || data.length === 0) return null;
-    return data[0] as Order;
+    const match = (data as Order[]).find((row) =>
+        isSameTableNumber(row.table_number, tableNumber)
+    );
+    return match ?? null;
 }
 
 /**
